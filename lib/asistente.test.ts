@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { responder, SUGERENCIAS, type DatosAsistente } from "./asistente.ts";
-import type { Movimiento } from "./finanzas.ts";
+import { CATEGORIAS, type Movimiento } from "./finanzas.ts";
 
 process.env.TZ = "America/Havana";
 const hoy = new Date(2026, 11, 10, 9);
@@ -67,6 +67,12 @@ const casos: [string, RegExp][] = [
   ["gastos de ayer y hoy", /65,00 \$ entre ayer y hoy/],
   ...["antes de noviembre", "a partir de noviembre", "después de octubre", "excepto en noviembre", "desde ayer", "hasta ayer", "el mes que viene", "anoche"].map((x): [string, RegExp] => [`cuanto gaste ${x}`, /no entiendo ese periodo/i]),
   ["cuanto gaste en comida y alquiler", /200,00 \$ en Alquiler y Supermercado/],
+  ...["gastos de diciembre y noviembre", "cuánto gasté en diciembre y en noviembre", "gastos de noviembre y diciembre"].map((x): [string, RegExp] => [x, /280,00 \$ de noviembre a diciembre/]),
+  ...["gastos de diciembre comparado a noviembre", "gastos de septiembre y noviembre", "gastos de noviembre de 2025 a marzo de 2026"].map((x): [string, RegExp] => [x, /no entiendo ese periodo/i]),
+  ["cuanto gaste en comida y ropa", /No reconozco «ropa» como categoría, así que no la incluyo.*en Supermercado/],
+  ["cuanto gaste en ropa y en comida", /No reconozco «ropa» como categoría, así que no la incluyo.*en Supermercado/],
+  ["cuanto gaste durante noviembre", /^Has gastado 75,00 \$ en noviembre/],
+  ["cuanto gaste exactamente este mes", /^Has gastado/],
   ["cuanto gaste por ropa", /No reconozco «ropa»/],
   ["cuanto gaste ropa este mes", /No reconozco «ropa»/],
   ["cuanto gaste el trimestre pasado", /no entiendo ese periodo/i],
@@ -132,4 +138,13 @@ test("avisa de datos cortados solo si el periodo llega antes del primer movimien
 test("una meta vencida y un presupuesto pasado lo dicen", () => {
   assert.match(di("mis metas", { ...datos, metas: [{ ...datos.metas[0], fecha: "2026-11-01" }] }), /La fecha ya pasó y faltan 600,00 \$/);
   assert.match(di("mis presupuestos", { ...datos, presupuestos: [{ ...datos.presupuestos[0], presupuesto: 100 }] }), /Te has pasado 105,00 \$/);
+});
+
+test("reconoce por su nombre todas las categorías que enseña la web", () => {
+  for (const [tipo, verbo] of [["withdraw", "gasté"], ["deposit", "ingresé"]] as const) {
+    for (const nombre of Object.values(CATEGORIAS[tipo])) {
+      assert.doesNotMatch(di(`cuánto ${verbo} en ${nombre}`), /No reconozco/, nombre);
+      assert.ok(di(`cuánto ${verbo} en ${nombre}`).includes(`en ${nombre}`), nombre);
+    }
+  }
 });

@@ -24,6 +24,7 @@ const SINONIMOS: [RegExp, string][] = [
   [/\b(transporte|gasolina|taxis?|guagua|omnibus)\b/, "transportation"], [/\b(luz|electricidad)\b/, "utilities_electricity"], [/\b(telefono|movil|celular)\b/, "utilities_phone"],
   [/\binternet\b/, "utilities_internet"], [/\bdeudas?\b/, "debt_payment"], [/\b(salud|medicos?|farmacia|medicinas?)\b/, "health_care"], [/\bcompras\b/, "shopping"],
   [/\b(nomina|salario|sueldo)\b/, "salary"], [/\binversion(es)?\b/, "investment"], [/\bbonos?\b/, "bonus"], [/\breembolsos?\b/, "refund"],
+  [/\botros gastos\b/, "other_expense"], [/\botros ingresos\b/, "other_income"],
 ];
 
 /** Palabras de tiempo que no se saben traducir a fechas: mejor decirlo que contestar con otro periodo. */
@@ -44,9 +45,11 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
   if (/\banteayer\b/.test(p)) { const x = new Date(a, actual, d - 2); return uno(dia(2), `el ${x.getDate()} de ${MESES[x.getMonth()]}`); }
   if (/(?<!hasta )\bayer\b/.test(p)) return uno(dia(1), "ayer");
 
-  const escrito = p.match(/\b(?:19|20)\d\d\b/);
-  const anio = /\bano (pasado|anterior)\b/.test(p) ? a - 1 : /\b(este|en el) ano\b/.test(p) ? a : escrito ? Number(escrito[0]) : null;
-  const citados = [...p.matchAll(new RegExp(`\\b(?:(\\d+) de )?(${MESES.join("|")})\\b`, "g"))].map((x) => ({ dia: x[1] ? Number(x[1]) : null, mes: MESES.indexOf(x[2]) }));
+  const anios = new Set(p.match(/\b(?:19|20)\d\d\b/g));
+  if (anios.size > 1) return null;
+  const [escrito] = anios;
+  const anio = /\bano (pasado|anterior)\b/.test(p) ? a - 1 : /\b(este|en el) ano\b/.test(p) ? a : escrito ? Number(escrito) : null;
+  const citados = [...p.matchAll(new RegExp(`\\b(?:(\\d+) de )?(${MESES.join("|")})\\b`, "g"))].map((x) => ({ dia: x[1] ? Number(x[1]) : null, mes: MESES.indexOf(x[2]), en: x.index, fin: x.index + x[0].length }));
   const anioDe = (m: number) => anio ?? (m > actual ? a - 1 : a);
   if (rango) {
     const mes = MESES.indexOf(rango[3]); const an = anioDe(mes); const [x, y] = [Number(rango[1]), Number(rango[2])];
@@ -55,7 +58,15 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
   if (citados.length > 2) return null;
   if (citados.length === 2) {
     const [x, y] = citados;
-    if (x.dia || y.dia || !/\b(entre|desde|de|a|hasta|y)\b/.test(p)) return null;
+    if (x.dia || y.dia) return null;
+    const union = p.slice(x.fin, y.en).trim().replace(/^de \d{4} /, "");
+    if (/^y( (en|de|el|mes))*$/.test(union) && !/\bentre\b/.test(p)) {
+      // Dos meses sueltos: solo se suman si son seguidos, en el orden que se digan.
+      const [antes, luego] = [x.mes, y.mes].map((mes) => ({ mes, an: anioDe(mes) })).sort((i, j) => i.an * 12 + i.mes - j.an * 12 - j.mes);
+      if ((luego.an - antes.an) * 12 + luego.mes - antes.mes !== 1) return null;
+      return { desde: clave(antes.an, antes.mes, 1), hasta: clave(luego.an, luego.mes + 1, 0), nombre: `de ${nombreMes(antes.mes, antes.an)} a ${nombreMes(luego.mes, luego.an)}` };
+    }
+    if (!/^(a|al|hasta|y)( (el|mes|de))*$/.test(union)) return null;
     const fin = anioDe(y.mes);
     const inicio = x.mes > y.mes ? fin - 1 : fin;
     return { desde: clave(inicio, x.mes, 1), hasta: clave(fin, y.mes + 1, 0), nombre: `de ${nombreMes(x.mes, inicio)} a ${nombreMes(y.mes, fin)}` };
@@ -84,12 +95,19 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
   return { desde: clave(a, actual, 1), hasta: clave(a, actual + 1, 0), nombre: `este mes, ${MESES[actual]}` };
 }
 
-const COMUNES = new Set([...MESES, ..."el la los las un una mi mis lo que mas este esta estos hoy ayer anteayer total todo todos dinero gasto gastos ingreso ingresos mes meses semana ano dia dias ultimo ultimos ultima ultimas entre desde hasta y a en de del con por para media general categoria categorias favor cuanto he yo ya al se ahora poco mucho menos tanto cual es son hago fin".split(" ")]);
+const COMUNES = new Set([...MESES, ..."el la los las un una mi mis lo que mas este esta estos hoy ayer anteayer total todo todos dinero gasto gastos ingreso ingresos mes meses semana ano dia dias ultimo ultimos ultima ultimas entre desde hasta y a en de del con por para media general categoria categorias favor cuanto he yo ya al se ahora poco mucho menos tanto cual es son hago fin durante solo casi".split(" ")]);
+const relleno = (x: string) => COMUNES.has(x) || /^\d+$|mente$/.test(x);
 /** Lo que se nombra tras «gasté», «en», «de» o «con» y no es ni tiempo ni relleno. */
 function desconocido(p: string) {
   for (const [, x, y] of p.matchAll(/\b(?:en|de|del|con|para|por|gast[a-z]*)(?= (?:(?:el|la|los|las|mi|mis|un|una) )?([a-z0-9]+)(?: ([a-z0-9]+))?)/g)) {
-    if (!COMUNES.has(x) && !/^\d+$/.test(x)) return y && !COMUNES.has(y) && !/^\d+$/.test(y) ? `${x} ${y}` : x;
+    if (!relleno(x)) return y && !relleno(y) ? `${x} ${y}` : x;
   }
+}
+/** Lo que se pide junto a una categoría conocida: «comida y ropa». */
+function acompaniante(p: string, conocidas: RegExp[]) {
+  const q = conocidas.reduce((t, r) => t.replace(new RegExp(r.source, "g"), "#"), p);
+  const art = "(?:(?:en|de|del|el|la|los|las|mi|mis) )*";
+  return [new RegExp(`# (?:y|e|o) ${art}([a-z0-9]+)`), new RegExp(`([a-z0-9]+) (?:y|e|o) ${art}#`)].map((r) => q.match(r)?.[1]).find((x) => x && !relleno(x));
 }
 
 const nombrado = <T>(lista: T[], nombre: (x: T) => string, p: string) =>
@@ -124,9 +142,10 @@ export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respu
     const cuando = periodo(p, hoy);
     if (!cuando) return { texto: "No entiendo ese periodo. Prueba con «ayer», «la semana pasada», «noviembre», «los últimos 15 días» o «este año»." };
     const { desde, hasta, nombre } = cuando;
-    const categorias = SINONIMOS.filter(([r, c]) => r.test(p) && c in CATEGORIAS[tipo]).map(([, c]) => c);
-    const raro = categorias.length ? undefined : desconocido(p);
-    const aviso = raro ? `No reconozco «${raro}» como categoría, así que cuento todo. ` : "";
+    const conocidas = SINONIMOS.filter(([r, c]) => r.test(p) && c in CATEGORIAS[tipo]);
+    const categorias = conocidas.map(([, c]) => c);
+    const raro = categorias.length ? acompaniante(p, conocidas.map(([r]) => r)) : desconocido(p);
+    const aviso = raro ? `No reconozco «${raro}» como categoría, así que ${categorias.length ? "no la incluyo" : "cuento todo"}. ` : "";
     const movs = d.movimientos.filter((m) => {
       const k = claveDia(m.createAt);
       return m.transactionType === tipo && k >= desde && k <= hasta && (!categorias.length || categorias.includes(m.category));
