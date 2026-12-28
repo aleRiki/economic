@@ -13,18 +13,18 @@ type Abierto = { que: "gastar" | "editarP" | "borrarP"; p: Presupuesto } | { que
 const fechaLarga = (clave: string) => fechaDeClave(clave).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
 export default function Planes() {
-  const { presupuestos, metas, movimientos, monedaDe, cargando, perfil, recargar, cuentas, mapa } = useDatos();
+  const { presupuestos, metas, movimientos, monedaDe, monedaMeta, cargando, perfil, recargar, cuentas, mapa } = useDatos();
   const [abierto, setAbierto] = useState<Abierto>(null);
   const cerrar = () => setAbierto(null);
   const hoy = new Date();
-  const pasados = presupuestos.filter((p) => ritmoPresupuesto(p, movimientos, hoy).queda < 0).length;
+  const legibles = presupuestos.filter((p) => monedaDe(p.card?.id) !== null);
+  const pasados = legibles.filter((p) => ritmoPresupuesto(p, movimientos, hoy).queda < 0).length;
   const esMio = (x: { creadorId?: number | null }) => !x.creadorId || x.creadorId === perfil?.id;
-  const monedaMeta = (m: Meta) => m.account?.type ?? monedaDe(m.card?.id);
   const riqueza = patrimonio(cuentas, mapa);
 
   return (
     <>
-      <Banda titulo="Planes" etiqueta="Presupuestos dentro de su límite este mes" cifra={presupuestos.length ? `${presupuestos.length - pasados} de ${presupuestos.length}` : "Ninguno todavía"} />
+      <Banda titulo="Planes" etiqueta={`Presupuestos dentro de su límite este mes${legibles.length && legibles.length < presupuestos.length ? `. De ${presupuestos.length - legibles.length} no se puede leer la tarjeta` : ""}`} cifra={legibles.length ? `${legibles.length - pasados} de ${legibles.length}` : presupuestos.length ? "Sin datos" : "Ninguno todavía"} />
       <AvisosDatos sinTasa={[...new Set([...riqueza.sinTasa, ...monedasSinTasa(movimientos, mapa)])]} />
       <Panel titulo={`Cómo acabará ${hoy.toLocaleDateString("es-ES", { month: "long" })}`} nota="Si sigues gastando al ritmo de lo que va de mes, sin contar ingresos nuevos. Lo apartado en metas no cuenta como dinero para gastar.">
         {cargando ? <Esqueleto alto="h-24" /> : <Prevision {...previsionMes(movimientos, mapa, riqueza.total, hoy)} />}
@@ -36,14 +36,14 @@ export default function Planes() {
               const g = ritmoPresupuesto(p, movimientos, hoy); const m = monedaDe(p.card?.id);
               return (
                 <li key={p.id}>
-                  <div className="flex items-baseline justify-between gap-3"><h3 className="min-w-0 font-semibold">{p.name}</h3><span className="tabular-nums">{Math.round(g.porcentaje)} %</span></div>
+                  <div className="flex items-baseline justify-between gap-3"><h3 className="min-w-0 font-semibold">{p.name}</h3>{m !== null && <span className="tabular-nums">{Math.round(g.porcentaje)} %</span>}</div>
                   <p className="mb-2 text-sm text-(--tinta-2)">{p.description}{p.card && `. ${describir(p.card)}`}</p>
-                  <Medidor nombre={`Gastado de ${p.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "var(--gastos)" : "var(--tinte)"} />
-                  <p className="mt-2 text-sm">{dinero(g.gastado, m)} de {dinero(p.presupuesto, m)}. {g.queda < 0 ? <strong>Te has pasado {dinero(-g.queda, m)}.</strong>
+                  {m !== null && <Medidor nombre={`Gastado de ${p.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "var(--gastos)" : "var(--tinte)"} />}
+                  <p className="mt-2 text-sm">{m === null ? `Límite de ${dinero(p.presupuesto, m)}. No se puede leer su tarjeta, así que no se conoce la moneda ni lo gastado.` : <>{dinero(g.gastado, m)} de {dinero(p.presupuesto, m)}. {g.queda < 0 ? <strong>Te has pasado {dinero(-g.queda, m)}.</strong>
                     : g.sePasara ? <strong>A este ritmo llegarás a {dinero(g.previsto, m)} y te pasarás. Para evitarlo, gasta como mucho {dinero(g.alDia, m)} al día.</strong>
-                    : `Puedes gastar ${dinero(g.alDia, m)} al día hasta fin de mes.`}</p>
+                    : `Puedes gastar ${dinero(g.alDia, m)} al día hasta fin de mes.`}</>}</p>
                   <Acciones nombre={p.name} borrable={esMio(p)} onEditar={() => setAbierto({ que: "editarP", p })} onBorrar={() => setAbierto({ que: "borrarP", p })}>
-                    {p.card && <Boton variante="suave" aria-label={`Registrar gasto en ${p.name}`} onClick={() => setAbierto({ que: "gastar", p })}>Registrar gasto</Boton>}
+                    {p.card && m !== null && <Boton variante="suave" aria-label={`Registrar gasto en ${p.name}`} onClick={() => setAbierto({ que: "gastar", p })}>Registrar gasto</Boton>}
                   </Acciones>
                 </li>);
             })}</ul>
@@ -119,12 +119,12 @@ function Ventana({ titulo, accion, guardar, onCerrar, children }: { titulo: stri
   );
 }
 
-function Gastar({ p, moneda, onCerrar }: { p: Presupuesto; moneda: string; onCerrar: () => void }) {
+function Gastar({ p, moneda, onCerrar }: { p: Presupuesto; moneda: string | null; onCerrar: () => void }) {
   const [f, setF] = useState({ monto: "", categoria: "", detalle: "" });
   return (
     <Ventana titulo={`Registrar gasto en ${p.name}`} accion="Registrar gasto" onCerrar={onCerrar}
       guardar={() => crearMovimiento({ transactionType: "withdraw", category: f.categoria, amount: Number(f.monto), description: f.detalle.trim() || nombreCategoria(f.categoria), cardId: p.card!.id })}>
-      <Campo etiqueta={`Importe en ${moneda}`} ayuda="Se descuenta de la tarjeta del presupuesto." type="number" inputMode="decimal" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />
+      <Campo etiqueta={`Importe en ${moneda ?? "la moneda de la tarjeta"}`} ayuda="Se descuenta de la tarjeta del presupuesto." type="number" inputMode="decimal" min="0.01" step="0.01" required value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} />
       <Selector etiqueta="Categoría" required value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })} opciones={[["", "Elige una categoría"], ...Object.entries(CATEGORIAS.withdraw)]} />
       <Campo etiqueta="Descripción (opcional)" maxLength={120} value={f.detalle} onChange={(e) => setF({ ...f, detalle: e.target.value })} />
     </Ventana>
@@ -153,7 +153,7 @@ function EditarMeta({ m, onCerrar }: { m: Meta; onCerrar: () => void }) {
   );
 }
 
-function Avanzar({ m, moneda, onCerrar }: { m: Meta; moneda: string; onCerrar: () => void }) {
+function Avanzar({ m, moneda, onCerrar }: { m: Meta; moneda: string | null; onCerrar: () => void }) {
   const actual = progresoMeta(m).porcentaje;
   const [v, setV] = useState("");
   const nuevo = Number(v);

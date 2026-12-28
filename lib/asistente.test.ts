@@ -82,6 +82,41 @@ const casos: [string, RegExp][] = [
   ["cuanto gaste con la tarjeta banco", /No reconozco «tarjeta banco».*205,00 \$/],
   ["cuanto he gastado en total", /^Has gastado 205,00 \$/],
   ["cuanto he gastado en dinero este mes", /^Has gastado 205,00 \$/],
+  // Dejar algo fuera
+  ...["gastos sin alquiler", "gastos sin contar el alquiler", "gastos de diciembre excluyendo alquiler", "cuánto gasté aparte del alquiler", "gastos excepto alquiler", "gastos menos el alquiler", "gastos que no sean alquiler", "gastos fuera del alquiler", "qué gastos tengo que no son de alquiler"].map((x): [string, RegExp] => [x, /^Has gastado 65,00 \$ sin contar Alquiler/]),
+  ["aparte del alquiler, ¿cuánto gasté en comida?", /^Has gastado 60,00 \$ en Supermercado sin contar Alquiler/],
+  ["gastos sin alquiler en noviembre", /75,00 \$ sin contar Alquiler en noviembre/],
+  ["gastos sin alquiler ni ropa", /No reconozco «ropa».*65,00 \$ sin contar Alquiler/],
+  ["gastos sin ropa", /no entiendo qué quieres dejar fuera/i],
+  ["gastos sin contar noviembre", /no entiendo ese periodo/i],
+  ["gastos sin alquiler excepto en noviembre", /no entiendo qué quieres dejar fuera/i],
+  ["¿en qué gasto menos este mes?", /^Has gastado 205,00 \$/],
+  // Dos periodos: o se suman o se dice que no se entienden, nunca solo uno
+  ...["gastos de este mes y el pasado", "gastos del mes pasado y este", "gastos de este mes y el mes anterior", "gastos de noviembre y este mes", "gastos de noviembre, diciembre", "gastos de noviembre y también diciembre", "gastos entre diciembre y noviembre"].map((x): [string, RegExp] => [x, /280,00 \$ de noviembre a diciembre/]),
+  ...["de octubre y este mes", "de este año y el año pasado", "de 2025 y este año", "de ayer y anteayer", "de hoy y la semana pasada", "de esta semana y la pasada", "del 3 y el 10 de diciembre", "del 1 al 5 de diciembre y en noviembre", "de ayer y de noviembre", "de este mes comparado con el mes pasado", "de cada mes", "en 2026 y noviembre", "de este año y noviembre"].map((x): [string, RegExp] => [`gastos ${x}`, /no entiendo ese periodo/i]),
+  ["gastos entre septiembre y noviembre", /75,00 \$ de septiembre a noviembre/],
+  ["gastos de noviembre de 2026 a diciembre", /280,00 \$ de noviembre a diciembre/],
+  ["gastos de este mes de diciembre", /^Has gastado 205,00 \$/],
+  ["gastos del diciembre pasado", /nada en diciembre de 2025/],
+  ["gastos del pasado noviembre", /^Has gastado 75,00 \$ en noviembre/],
+  // Avisos solo cuando algo parece una categoría
+  ...["comida y pago de deudas", "pago de deudas y comida", "comida y gracias", "comida y dime cuanto", "comida y como voy", "comida y el recibo de la luz", "comida, por favor", "comida, solo este mes"].map((x): [string, RegExp] => [`cuanto gaste en ${x}`, /^Has gastado 60,00 \$ en .*Supermercado/]),
+  ["dime mis gastos porfa", /^Has gastado 205,00 \$/],
+  ...["comida y también ropa", "comida más ropa", "ropa, comida", "comida o ropa"].map((x): [string, RegExp] => [`cuanto gaste en ${x}`, /No reconozco «ropa» como categoría, así que no la incluyo.*60,00 \$/]),
+  // Una coma o un «y» no convierten una pregunta normal en dos periodos
+  ...["este año, cuánto he gastado", "en 2026, ¿cuánto gasté?", "este año, en qué gasto más", "cuánto gasté este año y en qué", "cuánto gasté en el año 2026"].map((x): [string, RegExp] => [x, /^Has gastado 280,00 \$ en 2026/]),
+  ["cuánto gasté en el año 2025", /nada en 2025/],
+  ...["cuánto gasté en cada categoría", "cuánto he gastado en cada cosa este mes"].map((x): [string, RegExp] => [x, /^Has gastado 205,00 \$[\s\S]*Alquiler: 140,00 \$/]),
+  ["dime cada gasto de noviembre", /^Has gastado 75,00 \$ en noviembre/],
+  ...["gastos de noviembre, y diciembre", "gastos de este mes, y el pasado", "gastos de este mes, y el mes pasado", "gastos de este y el mes pasado", "gastos del mes pasado y este mes"].map((x): [string, RegExp] => [x, /280,00 \$ de noviembre a diciembre/]),
+  ...["este mes comparado con el pasado", "este mes y el año pasado", "el año pasado y este", "la semana pasada y esta", "hoy y del mes", "el mes pasado y este año", "este mes respecto a noviembre", "octubre, noviembre y diciembre", "más, este mes o el pasado"].map((x): [string, RegExp] => [`cuánto gasté ${x}`, /no entiendo ese periodo/i]),
+  ...["gasté menos comida este mes", "cuánto menos comida gasté"].map((x): [string, RegExp] => [x, /^Has gastado 60,00 \$ en Supermercado este mes/]),
+  ...["sin contar el alquiler, gastos en comida", "gastos sin alquiler en comida", "sin alquiler en comida cuánto gasté"].map((x): [string, RegExp] => [x, /^Has gastado 60,00 \$ en Supermercado sin contar Alquiler/]),
+  ...["gastos sin alquiler y sin comida", "gastos sin alquiler, comida", "gastos sin contar en alquiler y en comida"].map((x): [string, RegExp] => [x, /^Has gastado 5,00 \$ sin contar Alquiler y Supermercado/]),
+  ...["sabes", "la verdad", "si puedes"].map((x): [string, RegExp] => [`cuánto gasté en comida, ${x}`, /^Has gastado 60,00 \$ en Supermercado este mes/]),
+  ...["sin ropa, cuánto gasté en comida", "aparte de la ropa, cuánto gasté en comida", "sin contar el regalo, cuánto pagué de alquiler", "sin contar el regalo, en comida"].map((x): [string, RegExp] => [x, /^No entiendo qué quieres dejar fuera/]),
+  ["sin contar hoy, cuánto gasté en comida", /no entiendo ese periodo/i],
+  ...["sin rodeos, cuánto gasté en comida", "cuánto gasté en comida sin más", "cuánto gasté en comida sin darme cuenta", "bueno, en comida cuánto gasté", "cuánto pagué, comida", "gastos en comida, dímelo", "gastos en comida, porfis"].map((x): [string, RegExp] => [x, /^Has gastado 60,00 \$ en Supermercado este mes/]),
   ["¿Cuánto puedo gastar en comida?", /para todos tus gastos.*36,14 \$ al día/],
   ["léeme el panel", /1\.110,00 \$[\s\S]*205,00 \$/],
 ];
@@ -147,4 +182,24 @@ test("reconoce por su nombre todas las categorías que enseña la web", () => {
       assert.ok(di(`cuánto ${verbo} en ${nombre}`).includes(`en ${nombre}`), nombre);
     }
   }
+});
+
+test("si no se puede leer la tarjeta, no inventa la moneda ni el gasto", () => {
+  const d = { ...datos, tarjetas: [] };
+  assert.match(di("mis presupuestos", d), /Casa: Límite de 300,00\. No se puede leer su tarjeta/);
+  assert.match(di("mis metas", d), /400,00 de 1\.000,00/);
+  assert.doesNotMatch(di("mis metas", d) + di("mis presupuestos", d), /\$/);
+});
+
+test("una meta de gasto usa la moneda de la tarjeta de su presupuesto", () => {
+  const eur = { id: 2, number: "2222", balance: "1", account: { id: 2, name: "Hogar", type: "EUR", typeAccount: "familiar" } };
+  const d = { ...datos, tarjetas: [...datos.tarjetas, eur], presupuestos: [{ ...datos.presupuestos[0], card: { id: 2, number: "2222" } }],
+    metas: [{ ...datos.metas[0], type: "gasto" as const, card: null, presupuesto: { id: 1, name: "Casa" } }] };
+  assert.match(di("mis metas", d), /400,00 € de 1\.000,00 €/);
+});
+
+test("dice cuántos presupuestos no ha podido leer", () => {
+  const d = { ...datos, presupuestos: [...datos.presupuestos, { ...datos.presupuestos[0], id: 2, name: "Otro", card: { id: 9, number: "9" } }] };
+  assert.match(di("léeme el panel", d), /Presupuestos dentro del límite: 1 de 1, y 1 sin datos/);
+  assert.match(di("léeme el panel", { ...datos, tarjetas: [] }), /Presupuestos sin datos: 1/);
 });

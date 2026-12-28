@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { leer, SesionCaducada, type Banco, type Cuenta, type Meta, type Presupuesto, type Tarea, type Tarjeta, type Tasa, type Usuario } from "@/lib/api";
-import { mapaTasas, type Movimiento, type Tasas } from "@/lib/finanzas";
+import { mapaTasas, monedaMeta, monedaTarjeta, type Movimiento, type Tasas } from "@/lib/finanzas";
 
 interface Recursos {
   perfil: Usuario | null; cuentas: Cuenta[]; tarjetas: Tarjeta[]; movimientos: Movimiento[]; tasas: Tasa[];
@@ -12,7 +12,9 @@ interface Recursos {
 interface Datos extends Recursos {
   cargando: boolean; actualizando: boolean; actualizado: Date | null; mapa: Tasas;
   /** Recursos que no se pudieron leer: su ausencia no debe pasar por un cero. */
-  fallos: string[]; recargar: () => Promise<void>; monedaDe: (tarjetaId?: number | null) => string;
+  fallos: string[]; recargar: () => Promise<void>;
+  /** `null` si no se puede leer la tarjeta: no se supone ninguna moneda. */
+  monedaDe: (tarjetaId?: number | null) => string | null; monedaMeta: (m: Meta) => string | null;
 }
 
 const VACIO: Recursos = { perfil: null, cuentas: [], tarjetas: [], movimientos: [], tasas: [], metas: [], presupuestos: [], tareas: [], bancos: [] };
@@ -57,7 +59,7 @@ export function ProveedorDatos({ children }: { children: React.ReactNode }) {
 
   const valor = useMemo<Datos>(() => ({
     ...datos, fallos, actualizado, actualizando, recargar, cargando: actualizado === null, mapa: mapaTasas(datos.tasas),
-    monedaDe: (id) => datos.tarjetas.find((t) => t.id === id)?.account.type ?? "USD",
+    monedaDe: (id) => monedaTarjeta(datos.tarjetas, id), monedaMeta: (m) => monedaMeta(m, datos.tarjetas, datos.presupuestos),
   }), [datos, fallos, actualizado, actualizando, recargar]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

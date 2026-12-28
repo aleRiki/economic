@@ -49,6 +49,23 @@ export function aUSD(monto: string | number, moneda: string, tasas: Tasas): numb
   return tasa === undefined ? null : (Number(monto) || 0) * tasa;
 }
 
+/** `null` si falta la tasa de cualquiera de las dos monedas. */
+export function convertir(monto: string | number, de: string, a: string, tasas: Tasas): number | null {
+  const usd = aUSD(monto, de, tasas);
+  const destino = tasas[normalizarMoneda(a)];
+  return usd === null || destino === undefined ? null : usd / destino;
+}
+
+type ConCuenta = { id: number; account: { type: string } };
+/** `null` si la tarjeta no se puede leer, por ejemplo la de otro miembro: no se supone ninguna moneda. */
+export const monedaTarjeta = (tarjetas: ConCuenta[], id?: number | null): Moneda | null => tarjetas.find((t) => t.id === id)?.account.type ?? null;
+
+/** Las metas de gasto no tienen tarjeta propia: usan la de su presupuesto. */
+export const monedaMeta = (
+  m: { account?: { type: string } | null; card?: { id: number } | null; presupuesto?: { id: number } | null },
+  tarjetas: ConCuenta[], presupuestos: { id: number; card: { id: number } | null }[],
+): Moneda | null => m.account?.type ?? monedaTarjeta(tarjetas, m.card?.id ?? presupuestos.find((p) => p.id === m.presupuesto?.id)?.card?.id);
+
 const usdDe = (m: Movimiento, tasas: Tasas) => (m.card?.account ? aUSD(m.amount, m.card.account.type, tasas) : null);
 
 export function patrimonio(cuentas: { type: string; balance: string | number }[], tasas: Tasas) {
@@ -198,9 +215,13 @@ export function progresoMeta(m: Avance) {
   return { objetivo, logrado: (objetivo * porcentaje) / 100, porcentaje };
 }
 
-export const dinero = (n: number, moneda = "USD", decimales = 2) => {
+/** Con `null`, la moneda no se conoce y se escribe sin símbolo. */
+export const dinero = (n: number, moneda: string | null = "USD", decimales = 2) => {
+  if (moneda === null) return n.toLocaleString("es-ES", { minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: "always" });
+  // La forma corta de los pesos también es «$»: solo se usa para el dólar.
+  const codigo = normalizarMoneda(moneda);
   try {
-    return new Intl.NumberFormat("es-ES", { style: "currency", currency: normalizarMoneda(moneda), currencyDisplay: "narrowSymbol", minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: "always" }).format(n);
+    return new Intl.NumberFormat("es-ES", { style: "currency", currency: codigo, currencyDisplay: codigo === "USD" ? "narrowSymbol" : "symbol", minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: "always" }).format(n);
   } catch {
     return `${n.toFixed(decimales)} ${moneda}`;
   }
