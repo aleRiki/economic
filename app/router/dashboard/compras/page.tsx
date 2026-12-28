@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useDatos } from "@/components/panel/datos";
-import { AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
-import { api, crearMovimiento, type Tarea } from "@/lib/api";
+import { Aviso, AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
+import { api, crearMovimiento, leer, type Tarea } from "@/lib/api";
+import { leerRegistro, pagarCompra } from "@/lib/compra";
 import { CATEGORIAS, dinero } from "@/lib/finanzas";
 
 export default function Compras() {
@@ -63,32 +64,42 @@ export default function Compras() {
   );
 }
 
+/** El navegador puede negar el acceso al almacenamiento (modo privado, bloqueo de datos). */
+function almacen() {
+  try { return window.localStorage; } catch { return null; }
+}
+
 function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
   const { presupuestos } = useDatos();
   const { ocupado, enviar, mensaje } = useEnvio();
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState("food_groceries");
-  // Si el gasto se guardó pero la lista no, reintentar no debe cobrar dos veces.
-  const [cobrado, setCobrado] = useState(false);
+  // El registro guardado sobrevive a cerrar el formulario o recargar: lo ya cobrado no se cobra otra vez.
+  const [registro, setRegistro] = useState(() => leerRegistro(almacen(), tarea.id));
+  const cobrado = registro?.estado === "cobrado" ? registro : null;
   const tarjeta = presupuestos.find((p) => p.id === tarea.presupuesto?.id)?.card;
-  if (!tarjeta) return <p className="mt-3 text-sm">Este artículo no tiene un presupuesto con tarjeta, así que no se puede registrar el pago.</p>;
+  const cardId = tarjeta?.id ?? cobrado?.cardId;
+  if (cardId === undefined) return <p className="mt-3 text-sm">Este artículo no tiene un presupuesto con tarjeta, así que no se puede registrar el pago.</p>;
   return (
     <form className="mt-3 space-y-3 rounded-xl bg-(--lavado) p-4" onSubmit={(e) => {
       e.preventDefault();
       void enviar(async () => {
-        if (!cobrado) {
-          await crearMovimiento({ transactionType: "withdraw", category: categoria, amount: Number(monto), description: tarea.title, cardId: tarjeta.id });
-          setCobrado(true);
+        try {
+          await pagarCompra({
+            almacen: almacen(), leerMovimientos: leer.movimientos, crearMovimiento,
+            marcarArticulo: (id, spentAmount) => api("PATCH", `/taskt/${id}`, { isCompleted: true, spentAmount }),
+          }, { id: tarea.id, titulo: tarea.title, cardId, monto: Number(monto), categoria });
+        } finally {
+          setRegistro(leerRegistro(almacen(), tarea.id));
         }
-        try { await api("PATCH", `/taskt/${tarea.id}`, { isCompleted: true, spentAmount: Number(monto) }); }
-        catch { throw new Error("El gasto ya está registrado, pero el artículo sigue como pendiente. Vuelve a pulsar: no se cobrará otra vez."); }
       }, "Compra registrada.");
     }}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Campo etiqueta={`Cuánto costó, en ${moneda}`} type="number" min="0.01" step="0.01" required disabled={cobrado} value={monto} onChange={(e) => setMonto(e.target.value)} />
-        <Selector etiqueta="Categoría" disabled={cobrado} value={categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
+        <Campo etiqueta={`Cuánto costó, en ${moneda}`} type="number" min="0.01" step="0.01" required disabled={!!cobrado} value={cobrado ? String(cobrado.monto) : monto} onChange={(e) => setMonto(e.target.value)} />
+        <Selector etiqueta="Categoría" disabled={!!cobrado} value={cobrado ? cobrado.categoria : categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
       </div>
-      <p className="text-sm text-(--tinta-2)">Se descontará de la tarjeta terminada en {tarjeta.number.slice(-4)}.</p>
+      {!cobrado ? <p className="text-sm text-(--tinta-2)">Se descontará de la tarjeta terminada en {tarjeta?.number.slice(-4)}.</p>
+        : !mensaje && <Aviso tipo="atencion">El gasto ya está registrado y solo falta marcar el artículo.</Aviso>}
       {mensaje}<Boton ocupado={ocupado}>Registrar compra</Boton>
     </form>
   );

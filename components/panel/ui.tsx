@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, LoaderCircle, RefreshCw, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LIMITE_MOVIMIENTOS } from "@/lib/api";
+import { avisosDatos } from "@/lib/avisos";
 import { useDatos } from "./datos";
 
 /** Franja de color de la sección: título, cifra principal y, si la hay, su gráfica. */
@@ -103,9 +104,7 @@ export function AvisosDatos({ sinTasa = [] }: { sinTasa?: string[] }) {
   const { fallos, movimientos } = useDatos();
   return (
     <>
-      {fallos.length > 0 && <Aviso tipo="error">No se pudieron leer {fallos.join(", ")}. Las cifras que dependen de ellos pueden estar incompletas; pulsa «Actualizado» para reintentar.</Aviso>}
-      {sinTasa.length > 0 && <Aviso tipo="atencion">Sin tasa de cambio para {sinTasa.join(", ")}: esos importes no están sumados en los totales.</Aviso>}
-      {movimientos.length >= LIMITE_MOVIMIENTOS && <Aviso tipo="atencion">El servidor entrega solo los últimos {LIMITE_MOVIMIENTOS} movimientos: los anteriores no entran en estas gráficas.</Aviso>}
+      {avisosDatos({ fallos, sinTasa, movimientos: movimientos.length, limite: LIMITE_MOVIMIENTOS }).map((a) => <Aviso key={a.texto} tipo={a.tipo}>{a.texto}</Aviso>)}
     </>
   );
 }

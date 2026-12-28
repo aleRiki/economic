@@ -6,7 +6,7 @@ import { useDatos } from "@/components/panel/datos";
 import { AvisosDatos, Banda, Esqueleto, Panel, Vacio } from "@/components/panel/ui";
 import { BarrasCategoria, GraficaFlujo, TablaSimple } from "@/components/panel/graficas";
 import { ListaMovimientos } from "@/components/panel/movimientos";
-import { agrupar, dinero, porCategoria, porMoneda, resumen, serie } from "@/lib/finanzas";
+import { agrupar, dinero, monedasSinTasa, porCategoria, porMoneda, resumen, serie } from "@/lib/finanzas";
 
 const PERIODOS = [[7, "7 días"], [30, "30 días"], [90, "90 días"], [0, "Todo"]] as const;
 
@@ -26,7 +26,7 @@ export default function Analisis() {
   const r = resumen(movs, mapa);
   const gastos = porCategoria(movs, mapa, "withdraw");
   const ingresos = porCategoria(movs, mapa, "deposit");
-  const sinTasa = [...new Set(movs.filter((m) => m.card && !(m.card.account.type.toUpperCase().replace("EURO", "EUR") in mapa)).map((m) => m.card!.account.type))];
+  const sinTasa = monedasSinTasa(movs, mapa);
 
   return (
     <>

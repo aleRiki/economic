@@ -2,9 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   agrupar, aUSD, claveDia, evolucionPatrimonio, gastoPresupuesto, mapaTasas, normalizarMoneda,
-  patrimonio, porCategoria, porMoneda, progresoMeta, resumen, serie,
+  monedasSinTasa, patrimonio, porCategoria, porMoneda, progresoMeta, resumen, serie,
   type Movimiento,
 } from "./finanzas.ts";
+
+// Zona fija al oeste de Greenwich: calcular los días en UTC tiene que notarse.
+process.env.TZ = "America/Havana";
 
 const tasas = mapaTasas([
   { currency: "USD", rateToUSD: "1.0000" },
@@ -59,6 +62,8 @@ test("el neto cuadra al céntimo con los ingresos y gastos que se muestran", () 
 });
 
 test("el día se calcula en hora local, no en UTC", () => {
+  assert.equal(new Date(2026, 11, 28).getTimezoneOffset(), 300, "la zona fijada no se ha aplicado");
+  assert.equal(claveDia("2026-12-28T03:00:00Z"), "2026-12-27");
   assert.equal(claveDia(local(2026, 12, 28, 0)), "2026-12-28");
   assert.equal(claveDia(local(2026, 12, 28, 23)), "2026-12-28");
 });
@@ -121,4 +126,58 @@ test("el progreso de la meta sale de la API, no de los ingresos", () => {
   assert.deepEqual(progresoMeta({ amount: "1000.00", progreso: 0, completed: false }), { objetivo: 1000, logrado: 0, porcentaje: 0 });
   assert.deepEqual(progresoMeta({ amount: "1000.00", progreso: 40, completed: false }), { objetivo: 1000, logrado: 400, porcentaje: 40 });
   assert.equal(progresoMeta({ amount: "1000.00", progreso: 40, completed: true }).porcentaje, 100);
+});
+
+test("las monedas sin tasa se normalizan y no se repiten", () => {
+  const de = (moneda: string, id: number) => mov(id, "withdraw", "1", moneda, local(2026, 12, 1));
+  assert.deepEqual(monedasSinTasa([de("USD", 1), de("Euro", 2), de(" eur ", 3), de("MXN", 4), de("mxn ", 5), { ...de("GBP", 6), card: null }], tasas), ["MXN"]);
+});
+
+test("una tasa cero, negativa o no numérica no cuenta, y el dólar vale 1 aunque no esté guardado", () => {
+  const t = mapaTasas([
+    { currency: "EUR", rateToUSD: "0" }, { currency: "MXN", rateToUSD: "abc" }, { currency: "CUP", rateToUSD: -1 },
+  ]);
+  assert.deepEqual(t, { USD: 1 });
+  assert.equal(aUSD("5", "EUR", t), null);
+  assert.equal(aUSD("5", "usd", t), 5);
+});
+
+test("el patrimonio suma las cuentas de una misma moneda", () => {
+  const p = patrimonio([
+    { type: "USD", balance: "100" }, { type: "EUR", balance: "10" }, { type: "usd", balance: "50.50" }, { type: "Euro", balance: "20" },
+  ], tasas);
+  assert.equal(p.total.toFixed(2), "183.50");
+  assert.deepEqual(p.porMoneda.map((m) => [m.moneda, m.saldo, m.usd.toFixed(2)]), [["USD", 150.5, "150.50"], ["EUR", 30, "33.00"]]);
+});
+
+test("la serie suma los movimientos del mismo día", () => {
+  const s = serie([
+    mov(1, "deposit", "10", "USD", local(2026, 12, 1, 9)), mov(2, "deposit", "5", "USD", local(2026, 12, 1, 23)),
+    mov(3, "withdraw", "4", "USD", local(2026, 12, 1, 0)), mov(4, "withdraw", "2", "USD", local(2026, 12, 1, 18)),
+  ], tasas, new Date(2026, 11, 1), new Date(2026, 11, 1));
+  assert.deepEqual(s, [{ clave: "2026-12-01", ingresos: 15, gastos: 6 }]);
+});
+
+test("agrupar suma ingresos y gastos de cada tramo sin tocar la entrada", () => {
+  const puntos = [1, 2, 3].map((n) => ({ clave: `2026-12-0${n}`, ingresos: n * 10, gastos: n }));
+  assert.deepEqual(agrupar(puntos, 2), [
+    { clave: "2026-12-01", ingresos: 30, gastos: 3 }, { clave: "2026-12-03", ingresos: 30, gastos: 3 },
+  ]);
+  assert.deepEqual(puntos[0], { clave: "2026-12-01", ingresos: 10, gastos: 1 });
+});
+
+test("los movimientos de una misma categoría se suman", () => {
+  const c = porCategoria([
+    mov(1, "withdraw", "10", "USD", local(2026, 12, 1), "rent"), mov(2, "withdraw", "20", "EUR", local(2026, 12, 2), "rent"),
+  ], tasas, "withdraw");
+  assert.deepEqual(c.map((x) => [x.categoria, x.usd.toFixed(2)]), [["rent", "32.00"]]);
+});
+
+test("la evolución usa el neto del día cuando hay varios movimientos", () => {
+  const e = evolucionPatrimonio(1000, [
+    mov(1, "deposit", "1", "USD", local(2026, 12, 1)),
+    mov(2, "deposit", "300", "USD", local(2026, 12, 2, 9)), mov(3, "withdraw", "100", "USD", local(2026, 12, 2, 20)),
+    mov(4, "deposit", "50", "USD", local(2026, 12, 2, 21)),
+  ], tasas, new Date(2026, 11, 2));
+  assert.deepEqual(e, [{ clave: "2026-12-01", saldo: 750 }, { clave: "2026-12-02", saldo: 1000 }]);
 });

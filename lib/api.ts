@@ -21,24 +21,35 @@ export interface Tarea {
   presupuesto: { id: number; name: string } | null;
 }
 
+/** Error de una llamada a la API. Sin `status` no hubo respuesta: no se sabe si el cambio se guardó. */
+export class ErrorApi extends Error {
+  status?: number;
+  constructor(mensaje: string, status?: number) {
+    super(mensaje);
+    this.status = status;
+  }
+}
+
 /** La sesión no existe o ha caducado: quien la recibe lleva a la pantalla de acceso. */
-export class SesionCaducada extends Error {}
+export class SesionCaducada extends ErrorApi {}
 
 export async function api<T>(metodo: "GET" | "POST" | "PATCH" | "DELETE", ruta: string, cuerpo?: unknown): Promise<T> {
   const token = localStorage.getItem("authToken");
-  if (!token) throw new SesionCaducada("Inicia sesión para continuar.");
+  if (!token) throw new SesionCaducada("Inicia sesión para continuar.", 401);
   try {
     const r = await axios.request<T>({ method: metodo, url: BASE + ruta, data: cuerpo, headers: { Authorization: `Bearer ${token}` } });
     return r.data;
   } catch (e) {
     if (!axios.isAxiosError(e)) throw e;
-    if (e.response?.status === 401) throw new SesionCaducada("Tu sesión ha caducado. Inicia sesión de nuevo.");
-    if (e.response?.status === 403) throw new Error("Solo un administrador puede hacer este cambio.");
-    if (!e.response) throw new Error("No hay conexión con el servidor. Comprueba tu red y vuelve a intentarlo.");
+    if (!e.response) throw new ErrorApi("No hay conexión con el servidor. Comprueba tu red y vuelve a intentarlo.");
+    const { status } = e.response;
+    if (status === 401) throw new SesionCaducada("Tu sesión ha caducado. Inicia sesión de nuevo.", status);
     const m = e.response.data?.message;
     const texto = Array.isArray(m) ? m.join(". ") : m;
-    if (texto === "Insufficient funds on the card.") throw new Error("La tarjeta no tiene saldo suficiente para este gasto.");
-    throw new Error(texto || "El servidor no pudo completar la operación. Vuelve a intentarlo.");
+    // «Forbidden resource» es el texto genérico de Nest; cualquier otro lo escribió la API para el usuario.
+    if (status === 403 && (!texto || texto === "Forbidden resource")) throw new ErrorApi("Solo un administrador puede hacer este cambio.", status);
+    if (texto === "Insufficient funds on the card.") throw new ErrorApi("La tarjeta no tiene saldo suficiente para este gasto.", status);
+    throw new ErrorApi(texto || "El servidor no pudo completar la operación. Vuelve a intentarlo.", status);
   }
 }
 

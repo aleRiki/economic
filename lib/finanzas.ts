@@ -196,3 +196,9 @@ export const dinero = (n: number, moneda = "USD", decimales = 2) => {
     return `${n.toFixed(decimales)} ${moneda}`;
   }
 };
+
+/** Monedas de los movimientos que no se pueden pasar a dólares. */
+export function monedasSinTasa(movs: Movimiento[], tasas: Tasas): Moneda[] {
+  const monedas = movs.flatMap((m) => (m.card?.account ? [normalizarMoneda(m.card.account.type)] : []));
+  return [...new Set(monedas)].filter((m) => tasas[m] === undefined);
+}
