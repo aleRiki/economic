@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Móvil apaisado: sobra ancho y falta alto. */
+@custom-variant bajo (@media (max-height: 30rem));
 
 @theme inline {
   --color-background: var(--background);
@@ -120,6 +122,11 @@ html { scroll-behavior: smooth; }
   --sidebar-ring: oklch(0.552 0.016 285.938);
 }
 
+/* En monitores grandes crece todo a la vez, porque las medidas van en rem. */
+@media (min-width: 120rem) { html { font-size: 112.5%; } }
+@media (min-width: 160rem) { html { font-size: 125%; } }
+@media (min-width: 200rem) { html { font-size: 150%; } }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -151,6 +158,7 @@ html { scroll-behavior: smooth; }
   --lavado-2: color-mix(in oklab, var(--tinte) 15%, white);
   color: var(--tinta);
   background: var(--lavado);
+  overflow-wrap: break-word;
   transition: --tinte 450ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .panel :focus-visible { outline: 3px solid var(--tinte); outline-offset: 2px; }

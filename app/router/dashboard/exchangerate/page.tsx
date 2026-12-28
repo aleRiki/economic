@@ -24,7 +24,7 @@ export default function Tasas() {
   return (
     <>
       <Banda titulo="Tasas de cambio" etiqueta={`${dinero(Number(c.monto) || 0, de)} son`} cifra={dinero(resultado, c.a)}>
-        <div className="mt-5 grid max-w-xl gap-3 rounded-2xl bg-white p-4 text-(--tinta) sm:grid-cols-3">
+        <div className="mt-5 grid max-w-xl gap-3 rounded-2xl bg-white p-4 text-(--tinta) @md:grid-cols-3">
           <Campo etiqueta="Importe" type="number" min="0" step="any" value={c.monto} onChange={(e) => setC({ ...c, monto: e.target.value })} />
           <Selector etiqueta="De" value={de} onChange={(e) => setC({ ...c, de: e.target.value })} opciones={monedas.map((m) => [m, m])} />
           <Selector etiqueta="A" value={c.a} onChange={(e) => setC({ ...c, a: e.target.value })} opciones={monedas.map((m) => [m, m])} />
@@ -38,20 +38,20 @@ export default function Tasas() {
               <div className="min-w-40 flex-1"><p className="font-medium">1 {t.currency} = {numero(Number(t.rateToUSD))} USD</p>
                 <p className="text-sm text-(--tinta-2)">Cambiada el {new Date(t.updatedAt).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</p></div>
               {admin && t.currency !== "USD" && (edita?.id === t.id ? (
-                <form className="flex items-end gap-2" onSubmit={async (e) => { e.preventDefault(); if (await enviar(() => api("PATCH", `/tasa-cambio/${t.id}`, { rateToUSD: Number(edita.valor) }), `Tasa de ${t.currency} guardada.`)) setEdita(null); }}>
+                <form className="grid w-full grid-cols-2 items-end gap-2 *:first:col-span-2 @md:flex @md:w-auto" onSubmit={async (e) => { e.preventDefault(); if (await enviar(() => api("PATCH", `/tasa-cambio/${t.id}`, { rateToUSD: Number(edita.valor) }), `Tasa de ${t.currency} guardada.`)) setEdita(null); }}>
                   <Campo etiqueta="Nueva tasa" type="number" min="0.0001" step="0.0001" required autoFocus value={edita.valor} onChange={(e) => setEdita({ id: t.id, valor: e.target.value })} />
                   <Boton ocupado={ocupado} className="h-11">Guardar</Boton><Boton type="button" variante="suave" className="h-11" onClick={() => setEdita(null)}>Cancelar</Boton>
                 </form>
               ) : (
                 <div className="flex gap-1">
-                  <button aria-label={`Cambiar la tasa de ${t.currency}`} onClick={() => setEdita({ id: t.id, valor: String(Number(t.rateToUSD)) })} className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)"><Pencil size={16} /></button>
-                  <button aria-label={`Eliminar la tasa de ${t.currency}`} onClick={() => setBorrar(t)} className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>
+                  <button aria-label={`Cambiar la tasa de ${t.currency}`} onClick={() => setEdita({ id: t.id, valor: String(Number(t.rateToUSD)) })} className="grid size-11 place-items-center rounded-xl hover:bg-(--lavado-2)"><Pencil size={16} /></button>
+                  <button aria-label={`Eliminar la tasa de ${t.currency}`} onClick={() => setBorrar(t)} className="grid size-11 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>
                 </div>))}
             </li>))}</ul>
         )}
         <div className="mt-3">{mensaje}</div>
         {admin && (
-          <form className="mt-4 grid items-end gap-3 border-t border-(--linea) pt-4 sm:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
+          <form className="mt-4 grid items-end gap-3 border-t border-(--linea) pt-4 @md:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
             e.preventDefault();
             if (await enviar(() => api("POST", "/tasa-cambio", { currency: nueva.moneda.trim().toUpperCase(), rateToUSD: Number(nueva.tasa) }), "Tasa añadida.")) setNueva({ moneda: "", tasa: "" });
           }}>

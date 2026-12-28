@@ -28,14 +28,14 @@ export default function Bancos() {
     <>
       <Banda titulo="Bancos" etiqueta="Tus cuentas están repartidas en" cifra={(() => { const n = new Set(cuentas.map((x) => x.bank?.id).filter(Boolean)).size; return n === 1 ? "1 banco" : `${n} bancos`; })()} />
       <AvisosDatos />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 @[45rem]:grid-cols-2">
         <Panel titulo="Cuentas">
           {cargando ? <Esqueleto /> : cuentas.length === 0 ? <Vacio titulo="No hay cuentas">Crea la primera más abajo.</Vacio> : (
             <ul className="divide-y divide-(--linea)">{cuentas.map((x) => (
               <li key={x.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1"><p className="font-medium">{x.name}</p><p className="text-sm text-(--tinta-2)">{x.bank?.name ?? "Sin banco"}, {x.typeAccount}</p></div>
-                <span className="font-semibold tabular-nums">{dinero(Number(x.balance), x.type)}</span>
-                <button aria-label={`Eliminar ${x.name}`} className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)" onClick={() => setBorrar({ ruta: `/accounts/${x.id}`, titulo: `¿Eliminar «${x.name}»?`, detalle: `Su saldo de ${dinero(Number(x.balance), x.type)} dejará de contar en tus totales.`, accion: "Eliminar cuenta" })}><Trash2 size={16} /></button>
+                <span className="shrink-0 font-semibold tabular-nums">{dinero(Number(x.balance), x.type)}</span>
+                <button aria-label={`Eliminar ${x.name}`} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-(--lavado-2)" onClick={() => setBorrar({ ruta: `/accounts/${x.id}`, titulo: `¿Eliminar «${x.name}»?`, detalle: `Su saldo de ${dinero(Number(x.balance), x.type)} dejará de contar en tus totales.`, accion: "Eliminar cuenta" })}><Trash2 size={16} /></button>
               </li>))}</ul>)}
         </Panel>
         <Panel titulo="Bancos">
@@ -43,7 +43,7 @@ export default function Bancos() {
             <ul className="divide-y divide-(--linea)">{bancos.map((x) => (
               <li key={x.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1"><p className="font-medium">{x.name}</p><p className="text-sm text-(--tinta-2)">{x.address}</p></div>
-                {perfil?.role === "admin" && <button aria-label={`Eliminar ${x.name}`} className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)" onClick={() => setBorrar({ ruta: `/bank/${x.id}`, titulo: `¿Eliminar «${x.name}»?`, detalle: "Dejará de estar disponible para todos los usuarios.", accion: "Eliminar banco" })}><Trash2 size={16} /></button>}
+                {perfil?.role === "admin" && <button aria-label={`Eliminar ${x.name}`} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-(--lavado-2)" onClick={() => setBorrar({ ruta: `/bank/${x.id}`, titulo: `¿Eliminar «${x.name}»?`, detalle: "Dejará de estar disponible para todos los usuarios.", accion: "Eliminar banco" })}><Trash2 size={16} /></button>}
               </li>))}</ul>)}
         </Panel>
         <Panel titulo="Nueva cuenta">
@@ -62,8 +62,8 @@ export default function Bancos() {
             <Selector etiqueta="Quién la usa" value={c.clase} onChange={(e) => setC({ ...c, clase: e.target.value })} opciones={[["personal", "Solo yo"], ["familiar", "Mi familia"]]} />
             {familiar && (personas === null ? <Esqueleto alto="h-16" /> : (
               <fieldset><legend className="text-sm font-medium">Compartir con</legend>
-                <div className="mt-1 max-h-40 space-y-1 overflow-y-auto">{personas.filter((u) => u.id !== perfil?.id).map((u) => (
-                  <label key={u.id} className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-(--tinte)" checked={con.includes(u.id)} onChange={() => setCon(con.includes(u.id) ? con.filter((i) => i !== u.id) : [...con, u.id])} />{u.name}</label>))}
+                <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{personas.filter((u) => u.id !== perfil?.id).map((u) => (
+                  <label key={u.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-(--tinte)" checked={con.includes(u.id)} onChange={() => setCon(con.includes(u.id) ? con.filter((i) => i !== u.id) : [...con, u.id])} />{u.name}</label>))}
                 </div></fieldset>))}
             {cuenta.mensaje}<Boton ocupado={cuenta.ocupado}>Crear cuenta</Boton>
           </form>

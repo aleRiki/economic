@@ -23,7 +23,7 @@ export const CipherAccessPortal = () => {
         {error && <p role="alert" className="text-sm font-medium text-[#b02526]">{error}</p>}
         <Boton ocupado={ocupado} className="h-12 w-full">Iniciar sesión</Boton>
       </form>
-      <p className="mt-6 text-sm">¿Aún no tienes cuenta? <Link href="/auth/register" className="font-semibold underline">Crear cuenta</Link></p>
+      <p className="mt-6 text-sm">¿Aún no tienes cuenta? <Link href="/auth/register" className="-my-3 inline-block py-3 font-semibold underline">Crear cuenta</Link></p>
     </Acceso>
   );
 };

@@ -24,7 +24,7 @@ export const CipherProfileTerminal = () => {
         {error && <p role="alert" className="text-sm font-medium text-[#b02526]">{error}</p>}
         <Boton ocupado={ocupado} className="h-12 w-full">Crear cuenta</Boton>
       </form>
-      <p className="mt-6 text-sm">¿Ya tienes cuenta? <Link href="/auth/login" className="font-semibold underline">Iniciar sesión</Link></p>
+      <p className="mt-6 text-sm">¿Ya tienes cuenta? <Link href="/auth/login" className="-my-3 inline-block py-3 font-semibold underline">Iniciar sesión</Link></p>
     </Acceso>
   );
 };

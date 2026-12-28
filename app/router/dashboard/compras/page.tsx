@@ -25,12 +25,12 @@ export default function Compras() {
     <>
       <Banda titulo="Compras" etiqueta="Pendiente de comprar" cifra={pendientes.length === 1 ? "1 artículo" : `${pendientes.length} artículos`} />
       <AvisosDatos />
-      <div className="grid items-start gap-4 lg:grid-cols-5">
-        <Panel className="lg:col-span-3" titulo="Lista de la compra">
+      <div className="grid items-start gap-4 @[45rem]:grid-cols-5">
+        <Panel className="@[45rem]:col-span-3" titulo="Lista de la compra">
           {cargando ? <Esqueleto /> : (
             <>
               {presupuestos.length === 0 ? <Vacio titulo="Primero necesitas un presupuesto">Cada compra se paga con la tarjeta de un presupuesto. <Link className="underline" href="/router/dashboard/planes">Crear presupuesto</Link></Vacio> : (
-                <form className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
+                <form className="grid items-end gap-3 @md:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
                   e.preventDefault();
                   if (await enviar(() => api("POST", "/taskt", { title: titulo, description: "", type: "Compras", presupuestoId: Number(presupuesto || presupuestos[0].id) }), "Añadido a la lista.")) setTitulo("");
                 }}>
@@ -43,10 +43,10 @@ export default function Compras() {
               {pendientes.length === 0 ? <div className="mt-4"><Vacio titulo="No queda nada por comprar" /></div> : (
                 <ul className="mt-4 divide-y divide-(--linea)">{pendientes.map((t) => (
                   <li key={t.id} className="py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1"><p className="font-medium">{t.title}</p><p className="text-sm text-(--tinta-2)">{t.presupuesto?.name ?? "Sin presupuesto"}</p></div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="min-w-40 flex-1"><p className="font-medium">{t.title}</p><p className="text-sm text-(--tinta-2)">{t.presupuesto?.name ?? "Sin presupuesto"}</p></div>
                       <Boton variante="suave" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>Marcar comprado</Boton>
-                      <button aria-label={`Quitar ${t.title}`} onClick={() => setBorrar(t)} className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>
+                      <button aria-label={`Quitar ${t.title}`} onClick={() => setBorrar(t)} className="grid size-11 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>
                     </div>
                     {abierta === t.id && <Pagar tarea={t} moneda={moneda(t)} />}
                   </li>))}</ul>
@@ -54,9 +54,9 @@ export default function Compras() {
             </>
           )}
         </Panel>
-        <Panel className="lg:col-span-2" titulo="Ya comprado" nota="Lo que se pagó por cada artículo">
+        <Panel className="@[45rem]:col-span-2" titulo="Ya comprado" nota="Lo que se pagó por cada artículo">
           {cargando ? <Esqueleto /> : hechas.length === 0 ? <Vacio titulo="Todavía no hay compras">Al marcar un artículo como comprado aparecerá aquí.</Vacio> : (
-            <ul className="divide-y divide-(--linea)">{hechas.map((t) => <li key={t.id} className="flex justify-between gap-3 py-3"><span>{t.title}</span><span className="font-semibold tabular-nums">{dinero(Number(t.spentAmount), moneda(t))}</span></li>)}</ul>
+            <ul className="divide-y divide-(--linea)">{hechas.map((t) => <li key={t.id} className="flex justify-between gap-3 py-3"><span className="min-w-0">{t.title}</span><span className="shrink-0 font-semibold tabular-nums">{dinero(Number(t.spentAmount), moneda(t))}</span></li>)}</ul>
           )}
         </Panel>
       </div>
@@ -95,7 +95,7 @@ function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
         }
       }, "Compra registrada.");
     }}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @md:grid-cols-2">
         <Campo etiqueta={`Cuánto costó, en ${moneda}`} type="number" min="0.01" step="0.01" required disabled={!!cobrado} value={cobrado ? String(cobrado.monto) : monto} onChange={(e) => setMonto(e.target.value)} />
         <Selector etiqueta="Categoría" disabled={!!cobrado} value={cobrado ? cobrado.categoria : categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
       </div>
