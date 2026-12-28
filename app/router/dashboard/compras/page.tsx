@@ -1,44 +1,107 @@
-export default function ComprasHome() {
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { useDatos } from "@/components/panel/datos";
+import { Aviso, AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
+import { api, crearMovimiento, leer, type Tarea } from "@/lib/api";
+import { leerRegistro, olvidarComprados, pagarCompra } from "@/lib/compra";
+import { CATEGORIAS, dinero } from "@/lib/finanzas";
+
+export default function Compras() {
+  const { tareas, presupuestos, cargando, recargar, monedaDe } = useDatos();
+  const { ocupado, enviar, mensaje } = useEnvio();
+  const [titulo, setTitulo] = useState("");
+  const [presupuesto, setPresupuesto] = useState("");
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const [borrar, setBorrar] = useState<Tarea | null>(null);
+  const pendientes = tareas.filter((t) => !t.isCompleted);
+  const hechas = tareas.filter((t) => t.isCompleted);
+  useEffect(() => { olvidarComprados(almacen(), tareas.filter((t) => t.isCompleted).map((t) => t.id)); }, [tareas]);
+  const moneda = (t: Tarea) => monedaDe(presupuestos.find((p) => p.id === t.presupuesto?.id)?.card?.id);
+
   return (
-    <div className="p-8 bg-gray-50 min-h-screen">
-      <h1 className="text-4xl font-bold mb-8 text-gray-800 flex items-center gap-3">
-        🏡 Control Familiar de Compras
-      </h1>
-
-      <p className="text-gray-600 mb-10 text-lg">
-        Gestiona las compras del hogar, organiza tus gastos y lleva un control familiar sencillo y visual.
-      </p>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-        <a
-          href="/router/dashboard/compras/catalogo"
-          className="bg-white shadow-lg hover:shadow-xl transition rounded-2xl p-7 border border-blue-100 hover:border-blue-300"
-        >
-          <div className="text-5xl mb-3">🛒</div>
-          <h2 className="text-2xl font-semibold text-blue-700">Catálogo Familiar</h2>
-          <p className="text-gray-600 mt-2">Productos del hogar, necesidades básicas y más.</p>
-        </a>
-
-        <a
-          href="/router/dashboard/compras/carrito"
-          className="bg-white shadow-lg hover:shadow-xl transition rounded-2xl p-7 border border-green-100 hover:border-green-300"
-        >
-          <div className="text-5xl mb-3">🧺</div>
-          <h2 className="text-2xl font-semibold text-green-700">Carrito del Hogar</h2>
-          <p className="text-gray-600 mt-2">Artículos pendientes por comprar.</p>
-        </a>
-
-        <a
-          href="/router/dashboard/compras/historial"
-          className="bg-white shadow-lg hover:shadow-xl transition rounded-2xl p-7 border border-yellow-100 hover:border-yellow-300"
-        >
-          <div className="text-5xl mb-3">📘</div>
-          <h2 className="text-2xl font-semibold text-yellow-700">Historial Familiar</h2>
-          <p className="text-gray-600 mt-2">Registros de compras y gastos anteriores.</p>
-        </a>
-
+    <>
+      <Banda titulo="Compras" etiqueta="Pendiente de comprar" cifra={pendientes.length === 1 ? "1 artículo" : `${pendientes.length} artículos`} />
+      <AvisosDatos />
+      <div className="grid items-start gap-4 lg:grid-cols-5">
+        <Panel className="lg:col-span-3" titulo="Lista de la compra">
+          {cargando ? <Esqueleto /> : (
+            <>
+              {presupuestos.length === 0 ? <Vacio titulo="Primero necesitas un presupuesto">Cada compra se paga con la tarjeta de un presupuesto. <Link className="underline" href="/router/dashboard/planes">Crear presupuesto</Link></Vacio> : (
+                <form className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (await enviar(() => api("POST", "/taskt", { title: titulo, description: "", type: "Compras", presupuestoId: Number(presupuesto || presupuestos[0].id) }), "Añadido a la lista.")) setTitulo("");
+                }}>
+                  <Campo etiqueta="Artículo" required value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  <Selector etiqueta="Presupuesto" value={presupuesto || presupuestos[0].id} onChange={(e) => setPresupuesto(e.target.value)} opciones={presupuestos.map((p) => [p.id, p.name])} />
+                  <Boton ocupado={ocupado} className="h-11">Añadir</Boton>
+                </form>
+              )}
+              <div className="mt-3">{mensaje}</div>
+              {pendientes.length === 0 ? <div className="mt-4"><Vacio titulo="No queda nada por comprar" /></div> : (
+                <ul className="mt-4 divide-y divide-(--linea)">{pendientes.map((t) => (
+                  <li key={t.id} className="py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1"><p className="font-medium">{t.title}</p><p className="text-sm text-(--tinta-2)">{t.presupuesto?.name ?? "Sin presupuesto"}</p></div>
+                      <Boton variante="suave" aria-expanded={abierta === t.id} onClick={() => setAbierta(abierta === t.id ? null : t.id)}>Marcar comprado</Boton>
+                      <button aria-label={`Quitar ${t.title}`} onClick={() => setBorrar(t)} className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>
+                    </div>
+                    {abierta === t.id && <Pagar tarea={t} moneda={moneda(t)} />}
+                  </li>))}</ul>
+              )}
+            </>
+          )}
+        </Panel>
+        <Panel className="lg:col-span-2" titulo="Ya comprado" nota="Lo que se pagó por cada artículo">
+          {cargando ? <Esqueleto /> : hechas.length === 0 ? <Vacio titulo="Todavía no hay compras">Al marcar un artículo como comprado aparecerá aquí.</Vacio> : (
+            <ul className="divide-y divide-(--linea)">{hechas.map((t) => <li key={t.id} className="flex justify-between gap-3 py-3"><span>{t.title}</span><span className="font-semibold tabular-nums">{dinero(Number(t.spentAmount), moneda(t))}</span></li>)}</ul>
+          )}
+        </Panel>
       </div>
-    </div>
+      {borrar && <Confirmar titulo="¿Quitar de la lista?" detalle={`«${borrar.title}» se borrará. No afecta a tus saldos.`} accion="Quitar" onConfirmar={async () => { await api("DELETE", `/taskt/${borrar.id}`); await recargar(); }} onCerrar={() => setBorrar(null)} />}
+    </>
+  );
+}
+
+/** El navegador puede negar el acceso al almacenamiento (modo privado, bloqueo de datos). */
+function almacen() {
+  try { return window.localStorage; } catch { return null; }
+}
+
+function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
+  const { presupuestos } = useDatos();
+  const { ocupado, enviar, mensaje } = useEnvio();
+  const [monto, setMonto] = useState("");
+  const [categoria, setCategoria] = useState("food_groceries");
+  // El registro guardado sobrevive a cerrar el formulario o recargar: lo ya cobrado no se cobra otra vez.
+  const [cobrado, setCobrado] = useState(() => leerRegistro(almacen(), tarea.id));
+  const marcado = cobrado?.estado === "marcado";
+  const tarjeta = presupuestos.find((p) => p.id === tarea.presupuesto?.id)?.card;
+  const cardId = tarjeta?.id ?? cobrado?.cardId;
+  if (cardId === undefined) return <p className="mt-3 text-sm">Este artículo no tiene un presupuesto con tarjeta, así que no se puede registrar el pago.</p>;
+  return (
+    <form className="mt-3 space-y-3 rounded-xl bg-(--lavado) p-4" onSubmit={(e) => {
+      e.preventDefault();
+      void enviar(async () => {
+        try {
+          await pagarCompra({
+            almacen: almacen(), leerMovimientos: leer.movimientos, crearMovimiento,
+            marcarArticulo: (id, spentAmount) => api("PATCH", `/taskt/${id}`, { isCompleted: true, spentAmount }),
+          }, { id: tarea.id, titulo: tarea.title, cardId, monto: Number(monto), categoria });
+        } finally {
+          setCobrado(leerRegistro(almacen(), tarea.id));
+        }
+      }, "Compra registrada.");
+    }}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo etiqueta={`Cuánto costó, en ${moneda}`} type="number" min="0.01" step="0.01" required disabled={!!cobrado} value={cobrado ? String(cobrado.monto) : monto} onChange={(e) => setMonto(e.target.value)} />
+        <Selector etiqueta="Categoría" disabled={!!cobrado} value={cobrado ? cobrado.categoria : categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
+      </div>
+      {!cobrado ? <p className="text-sm text-(--tinta-2)">Se descontará de la tarjeta terminada en {tarjeta?.number.slice(-4)}.</p>
+        : !mensaje && <Aviso tipo="atencion">{marcado ? "La compra ya está registrada, pero la lista no se ha actualizado." : "El gasto ya está registrado y solo falta marcar el artículo."}</Aviso>}
+      {mensaje}<Boton ocupado={ocupado}>{marcado ? "Actualizar la lista" : "Registrar compra"}</Boton>
+    </form>
   );
 }
