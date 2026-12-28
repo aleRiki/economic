@@ -6,6 +6,7 @@ import { useDatos } from "@/components/panel/datos";
 import { Banda, Boton, Campo, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
 import { crearMovimiento } from "@/lib/api";
 import { CATEGORIAS, dinero, nombreCategoria, type TipoMovimiento } from "@/lib/finanzas";
+import { describir } from "@/lib/tarjeta";
 
 export default function NuevoMovimiento() {
   const { tarjetas, cargando } = useDatos();
@@ -34,7 +35,7 @@ export default function NuevoMovimiento() {
                   </label>))}
               </div>
             </fieldset>
-            <Selector etiqueta="Tarjeta" required value={f.tarjeta} onChange={poner("tarjeta")} opciones={[["", "Elige una tarjeta"], ...tarjetas.map((t): [number, string] => [t.id, `${t.account.name}, termina en ${t.number.slice(-4)} (${dinero(Number(t.balance), t.account.type)})`])]} />
+            <Selector etiqueta="Tarjeta" required value={f.tarjeta} onChange={poner("tarjeta")} opciones={[["", "Elige una tarjeta"], ...tarjetas.map((t): [number, string] => [t.id, `${t.account.name}, ${describir(t)} (${dinero(Number(t.balance), t.account.type)})`])]} />
             <div className="grid gap-4 @md:grid-cols-2">
               <Campo etiqueta={elegida ? `Importe en ${elegida.account.type}` : "Importe"} type="number" min="0.01" step="0.01" inputMode="decimal" required value={f.monto} onChange={poner("monto")} />
               <Selector etiqueta="Categoría" required value={f.categoria} onChange={poner("categoria")} opciones={[["", "Elige una categoría"], ...Object.entries(CATEGORIAS[tipo])]} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useReducedMotion } from "framer-motion";
 import { dinero, fechaDeClave, type PuntoSerie } from "@/lib/finanzas";
 
 const corta = (k: string) => fechaDeClave(k).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
@@ -25,6 +26,7 @@ function Globo({ active, label, payload, colores, prefijo = "" }: Punto & { colo
 
 /** Va sobre la franja de color: una sola serie en blanco. */
 export function GraficaPatrimonio({ datos }: { datos: { clave: string; saldo: number }[] }) {
+  const quieta = useReducedMotion() ?? false;
   return (
     <div className="mt-6 h-44 bajo:mt-3 bajo:h-36 2xl:h-64" role="img" aria-label={`Evolución del patrimonio: de ${dinero(datos[0].saldo)} a ${dinero(datos[datos.length - 1].saldo)}`}>
       <ResponsiveContainer>
@@ -33,7 +35,7 @@ export function GraficaPatrimonio({ datos }: { datos: { clave: string; saldo: nu
           <XAxis dataKey="clave" tickFormatter={corta} tick={{ fill: "#fff", fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={48} />
           <YAxis tickFormatter={eje} tick={{ fill: "#fff", fontSize: 12 }} axisLine={false} tickLine={false} width={72} domain={["auto", "auto"]} tickCount={4} />
           <Tooltip content={(p) => <Globo {...(p as unknown as Punto)} colores={{ saldo: "var(--tinte)" }} />} cursor={{ stroke: "#fff" }} />
-          <Area type="linear" dataKey="saldo" name="Patrimonio" stroke="var(--sol)" strokeWidth={2} fill="none" activeDot={{ r: 5, fill: "var(--sol)", stroke: "var(--tinte)", strokeWidth: 2 }} />
+          <Area isAnimationActive={!quieta} type="linear" dataKey="saldo" name="Patrimonio" stroke="var(--sol)" strokeWidth={2} fill="none" activeDot={{ r: 5, fill: "var(--sol)", stroke: "var(--tinte)", strokeWidth: 2 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -49,6 +51,7 @@ export function Leyenda({ elementos }: { elementos: [string, string][] }) {
 }
 
 export function GraficaFlujo({ datos, semanal }: { datos: PuntoSerie[]; semanal: boolean }) {
+  const quieta = useReducedMotion() ?? false;
   return (
     <>
       <Leyenda elementos={[["Ingresos", "var(--ingresos)"], ["Gastos", "var(--gastos)"]]} />
@@ -59,8 +62,8 @@ export function GraficaFlujo({ datos, semanal }: { datos: PuntoSerie[]; semanal:
             <XAxis dataKey="clave" tickFormatter={corta} tick={{ fill: "#55607a", fontSize: 12 }} axisLine={{ stroke: "#c2c8d6" }} tickLine={false} minTickGap={24} />
             <YAxis tickFormatter={eje} tick={{ fill: "#55607a", fontSize: 12 }} axisLine={false} tickLine={false} width={72} />
             <Tooltip content={(p) => <Globo {...(p as unknown as Punto)} prefijo={semanal ? "Semana del " : ""} colores={{ ingresos: "var(--ingresos)", gastos: "var(--gastos)" }} />} cursor={{ fill: "var(--lavado)" }} />
-            <Bar dataKey="ingresos" name="Ingresos" fill="var(--ingresos)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="gastos" name="Gastos" fill="var(--gastos)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar isAnimationActive={!quieta} dataKey="ingresos" name="Ingresos" fill="var(--ingresos)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+            <Bar isAnimationActive={!quieta} dataKey="gastos" name="Gastos" fill="var(--gastos)" radius={[4, 4, 0, 0]} maxBarSize={24} />
           </BarChart>
         </ResponsiveContainer>
       </div>

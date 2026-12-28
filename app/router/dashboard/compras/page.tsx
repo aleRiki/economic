@@ -8,6 +8,7 @@ import { Aviso, AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, S
 import { api, crearMovimiento, leer, type Tarea } from "@/lib/api";
 import { leerRegistro, olvidarComprados, pagarCompra } from "@/lib/compra";
 import { CATEGORIAS, dinero } from "@/lib/finanzas";
+import { describir } from "@/lib/tarjeta";
 
 export default function Compras() {
   const { tareas, presupuestos, cargando, recargar, monedaDe } = useDatos();
@@ -99,7 +100,7 @@ function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
         <Campo etiqueta={`Cuánto costó, en ${moneda}`} type="number" min="0.01" step="0.01" required disabled={!!cobrado} value={cobrado ? String(cobrado.monto) : monto} onChange={(e) => setMonto(e.target.value)} />
         <Selector etiqueta="Categoría" disabled={!!cobrado} value={cobrado ? cobrado.categoria : categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
       </div>
-      {!cobrado ? <p className="text-sm text-(--tinta-2)">Se descontará de la tarjeta terminada en {tarjeta?.number.slice(-4)}.</p>
+      {!cobrado ? <p className="text-sm text-(--tinta-2)">Se descontará de esta tarjeta: {tarjeta && describir(tarjeta)}.</p>
         : !mensaje && <Aviso tipo="atencion">{marcado ? "La compra ya está registrada, pero la lista no se ha actualizado." : "El gasto ya está registrado y solo falta marcar el artículo."}</Aviso>}
       {mensaje}<Boton ocupado={ocupado}>{marcado ? "Actualizar la lista" : "Registrar compra"}</Boton>
     </form>

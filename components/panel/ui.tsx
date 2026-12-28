@@ -135,6 +135,18 @@ export function Medidor({ porcentaje, color = "var(--tinte)", nombre }: { porcen
   );
 }
 
+/** Ventana para un formulario corto. Se cierra con Escape, con «Cancelar» o al guardar. */
+export function Dialogo({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: (cerrar: () => void) => React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} onClose={onCerrar} aria-label={titulo} className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-5 text-(--tinta) sm:p-6">
+      <h2 className="mb-4 font-titulo text-lg font-semibold">{titulo}</h2>
+      {children(() => ref.current?.close())}
+    </dialog>
+  );
+}
+
 export function Confirmar({ titulo, detalle, accion, onConfirmar, onCerrar }: {
   titulo: string; detalle: string; accion: string; onConfirmar: () => Promise<void>; onCerrar: () => void;
 }) {

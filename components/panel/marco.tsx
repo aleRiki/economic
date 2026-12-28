@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion, MotionConfig } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { LogOut } from "lucide-react";
+import { Asistente } from "./asistente";
 import { ProveedorDatos, useDatos } from "./datos";
 import { SECCIONES, seccionDe } from "./secciones";
 
@@ -51,17 +52,18 @@ export function Marco({ children }: { children: React.ReactNode }) {
               <Link href="/router/dashboard" aria-label="FinanceHom" className="flex min-h-11 items-center px-2 font-titulo text-xl font-bold lg:text-2xl">
                 <span className="sm:max-lg:hidden">FinanceHom</span><span className="hidden sm:max-lg:block">FH</span>
               </Link>
-              <div className="sm:hidden"><Usuario /></div>
+              <div className="flex items-center gap-1 sm:hidden"><Asistente /><Usuario /></div>
             </div>
-            <nav aria-label="Secciones" className="no-scrollbar order-last grid shrink-0 grid-cols-7 border-t border-(--linea) bg-white p-1 sm:order-none sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:gap-1 sm:overflow-y-auto sm:border-0 sm:bg-transparent sm:p-0">
+            <nav aria-label="Secciones" className="no-scrollbar order-last grid shrink-0 grid-cols-7 border-t border-(--linea) bg-white p-1 sm:order-none sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:gap-1 sm:max-lg:bajo:gap-0 sm:overflow-y-auto sm:border-0 sm:bg-transparent sm:p-0">
               {SECCIONES.map(({ ruta: r, nombre, icono: Icono }, i) => (
                 <Link key={r} href={r} ref={i === actual ? enlace : undefined} aria-current={i === actual ? "page" : undefined}
-                  className={`relative flex min-h-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors sm:min-h-14 sm:text-xs sm:max-lg:bajo:min-h-10 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
+                  className={`relative flex min-h-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors sm:min-h-14 sm:text-xs sm:max-lg:bajo:max-h-11 sm:max-lg:bajo:min-h-7 sm:max-lg:bajo:flex-1 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
                   {i === actual && <motion.span layoutId="seccion" className="absolute inset-0 rounded-xl bg-(--tinte)" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                   <Icono size={18} className={`relative ${i === actual ? "text-(--sol)" : ""}`} /><span className="relative sm:max-lg:bajo:sr-only">{nombre}</span>
                 </Link>
               ))}
             </nav>
+            <Asistente className="hidden sm:flex" />
             <div className="hidden sm:block sm:max-lg:mx-auto"><Usuario /></div>
           </aside>
           <main ref={principal} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 pt-0 sm:pt-3 sm:pl-0 lg:p-5 lg:pl-0">

@@ -20,7 +20,7 @@ export const CipherProfileTerminal = () => {
       }}>
         <Campo etiqueta="Nombre" autoComplete="name" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <Campo etiqueta="Correo electrónico" type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-        <Campo etiqueta="Contraseña" ayuda="Al menos 6 caracteres." type="password" autoComplete="new-password" minLength={6} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        <Campo etiqueta="Contraseña" ayuda="Al menos 8 caracteres, con una mayúscula, una minúscula y un número." type="password" autoComplete="new-password" minLength={8} maxLength={72} pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}" title="Al menos 8 caracteres, con una mayúscula, una minúscula y un número" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
         {error && <p role="alert" className="text-sm font-medium text-[#b02526]">{error}</p>}
         <Boton ocupado={ocupado} className="h-12 w-full">Crear cuenta</Boton>
       </form>
