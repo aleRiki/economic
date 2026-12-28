@@ -33,7 +33,7 @@ export function GraficaPatrimonio({ datos }: { datos: { clave: string; saldo: nu
           <XAxis dataKey="clave" tickFormatter={corta} tick={{ fill: "#fff", fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={48} />
           <YAxis tickFormatter={eje} tick={{ fill: "#fff", fontSize: 12 }} axisLine={false} tickLine={false} width={72} domain={["auto", "auto"]} tickCount={4} />
           <Tooltip content={(p) => <Globo {...(p as unknown as Punto)} colores={{ saldo: "var(--tinte)" }} />} cursor={{ stroke: "#fff" }} />
-          <Area type="linear" dataKey="saldo" name="Patrimonio" stroke="#fff" strokeWidth={2} fill="none" activeDot={{ r: 5, fill: "#fff", stroke: "var(--tinte)", strokeWidth: 2 }} />
+          <Area type="linear" dataKey="saldo" name="Patrimonio" stroke="var(--sol)" strokeWidth={2} fill="none" activeDot={{ r: 5, fill: "var(--sol)", stroke: "var(--tinte)", strokeWidth: 2 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -114,9 +114,9 @@ export function BarrasCategoria({ datos, color }: { datos: { categoria: string; 
   );
 }
 
-const COLOR_MONEDA: Record<string, string> = { USD: "#257de0", EUR: "#f47230", CUP: "#00b894" };
+const COLOR_MONEDA: Record<string, string> = { USD: "#1a4fc4", EUR: "#1a8fdc", CUP: "#cf142b" };
 /** Versión oscura, para llevar texto blanco encima. */
-const TARJETA_MONEDA: Record<string, string> = { USD: "#1d56b3", EUR: "#b8430f", CUP: "#00745f" };
+const TARJETA_MONEDA: Record<string, string> = { USD: "#002a8f", EUR: "#0072b1", CUP: "#c8102e" };
 export const colorTarjeta = (m: string) => TARJETA_MONEDA[m] ?? "#4a5470";
 export const colorMoneda = (m: string) => COLOR_MONEDA[m] ?? "#7a859c";
 

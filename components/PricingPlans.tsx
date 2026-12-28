@@ -105,7 +105,7 @@ export default function PricingPlans() {
     <section className="py-16 bg-white">
       <div className="max-w-6xl mx-auto px-6 text-center">
         <h2 className="text-3xl font-bold text-gray-900 mb-2">
-          Planes y <span className="text-blue-600">Precios</span>
+          Planes y <span className="text-[#002a8f]">Precios</span>
         </h2>
         <p className="text-gray-600 mb-8">
           Elige el plan perfecto para tu familia
@@ -117,7 +117,7 @@ export default function PricingPlans() {
               onClick={() => setIsMonthly(true)}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
                 isMonthly
-                  ? "bg-blue-600 text-white"
+                  ? "bg-[#002a8f] text-white"
                   : "text-gray-600 hover:text-gray-900"
               }`}
             >
@@ -128,14 +128,14 @@ export default function PricingPlans() {
               onClick={() => setIsMonthly(false)}
               className={`px-4 py-2 rounded-md text-sm font-medium transition-all relative ${
                 !isMonthly
-                  ? "bg-blue-600 text-white"
+                  ? "bg-[#002a8f] text-white"
                   : "text-gray-600 hover:text-gray-900"
               }`}
             >
               <Sun className="inline mr-2" size={16} />
               Anual
               {!isMonthly && (
-                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">
+                <span className="absolute -top-2 -right-2 bg-[#c8102e] text-white text-xs px-2 py-0.5 rounded-full">
                   -17%
                 </span>
               )}
@@ -153,19 +153,19 @@ export default function PricingPlans() {
                 key={plan.id}
                 className={`rounded-lg border p-5 flex flex-col ${
                   plan.highlight
-                    ? "border-blue-600 bg-blue-50 ring-2 ring-blue-200"
+                    ? "border-[#002a8f] bg-[#eef5fc] ring-2 ring-[#9cc9ec]"
                     : "border-gray-200 bg-white hover:border-gray-300"
                 } transition-all`}
               >
                 {plan.badge && (
-                  <span className="text-xs font-bold text-green-600 bg-green-100 px-2 py-1 rounded w-fit mb-2">
+                  <span className="text-xs font-bold text-[#002a8f] bg-[#fcd116] px-2 py-1 rounded w-fit mb-2">
                     {plan.badge}
                   </span>
                 )}
                 <h3 className="text-lg font-bold text-gray-900 text-left">
                   {plan.name}
                 </h3>
-                <p className="text-3xl font-bold text-blue-600 mt-2 text-left">
+                <p className="text-3xl font-bold text-[#002a8f] mt-2 text-left">
                   {isFree ? "Gratis" : `$${price}`}
                   {!isFree && (
                     <span className="text-xs text-gray-600 font-normal">
@@ -181,7 +181,7 @@ export default function PricingPlans() {
                     >
                       <Check
                         size={16}
-                        className="text-green-500 flex-shrink-0"
+                        className="text-[#0072b1] flex-shrink-0"
                       />
                       {feature}
                     </li>
@@ -201,8 +201,8 @@ export default function PricingPlans() {
                     isFree
                       ? "bg-gray-200 text-gray-400 cursor-not-allowed"
                       : plan.highlight
-                      ? "bg-blue-600 text-white hover:bg-blue-700"
-                      : "bg-green-500 text-white hover:bg-green-600"
+                      ? "bg-[#002a8f] text-white hover:bg-[#0046c7]"
+                      : "bg-[#c8102e] text-white hover:bg-[#a50d26]"
                   } ${loading === plan.sku ? "opacity-70" : ""}`}
                 >
                   {loading === plan.sku ? (

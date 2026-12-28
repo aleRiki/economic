@@ -13,7 +13,7 @@ export const CipherProfileTerminal = () => {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   return (
-    <Acceso titulo="Crea tu cuenta" tinte="#6a4ce2">
+    <Acceso titulo="Crea tu cuenta" tinte="#0072b1">
       <form className="space-y-4" onSubmit={async (e) => {
         e.preventDefault(); setOcupado(true); setError("");
         try { await registerUser(f); router.push("/auth/login"); } catch (err) { setError((err as Error).message); setOcupado(false); }

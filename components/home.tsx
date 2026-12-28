@@ -3,12 +3,12 @@ import { ArrowLeftRight, ChartColumn, ShoppingBasket, Target, Users, Wallet } fr
 import PricingPlans from "./PricingPlans";
 
 const FUNCIONES = [
-  { icono: Wallet, titulo: "Todas tus cuentas juntas", texto: "Un total en dólares, con cada moneda convertida a la tasa que tú guardas.", tinte: "#007a78" },
-  { icono: ChartColumn, titulo: "Adónde va el dinero", texto: "Ingresos y gastos por día o semana, y las categorías que más pesan.", tinte: "#6a4ce2" },
-  { icono: Target, titulo: "Presupuestos y metas", texto: "Pon un límite al mes y mira cuánto queda antes de pasarte.", tinte: "#b8327a" },
-  { icono: ShoppingBasket, titulo: "La compra, apuntada", texto: "Una lista ligada a tu presupuesto: al comprar, el gasto se registra solo.", tinte: "#c2410c" },
-  { icono: Users, titulo: "Cuentas en familia", texto: "Comparte una cuenta con quien vive contigo y ved los mismos números.", tinte: "#0b7a2a" },
-  { icono: ArrowLeftRight, titulo: "Varias monedas", texto: "Convierte entre las monedas que uses sin salir del panel.", tinte: "#8a5a00" },
+  { icono: Wallet, titulo: "Todas tus cuentas juntas", texto: "Un total en dólares, con cada moneda convertida a la tasa que tú guardas.", tinte: "#002a8f" },
+  { icono: ChartColumn, titulo: "Adónde va el dinero", texto: "Ingresos y gastos por día o semana, y las categorías que más pesan.", tinte: "#0072b1" },
+  { icono: Target, titulo: "Presupuestos y metas", texto: "Pon un límite al mes y mira cuánto queda antes de pasarte.", tinte: "#c8102e" },
+  { icono: ShoppingBasket, titulo: "La compra, apuntada", texto: "Una lista ligada a tu presupuesto: al comprar, el gasto se registra solo.", tinte: "#0072b1" },
+  { icono: Users, titulo: "Cuentas en familia", texto: "Comparte una cuenta con quien vive contigo y ved los mismos números.", tinte: "#c8102e" },
+  { icono: ArrowLeftRight, titulo: "Varias monedas", texto: "Convierte entre las monedas que uses sin salir del panel.", tinte: "#002a8f" },
 ];
 
 export default function Init() {
@@ -22,7 +22,7 @@ export default function Init() {
         <section className="mx-auto max-w-6xl px-5 pt-16 pb-20 md:pt-24 md:pb-28">
           <h1 className="max-w-4xl font-titulo text-5xl leading-[1.05] font-semibold md:text-7xl">Las cuentas de tu hogar, en un solo sitio.</h1>
           <p className="mt-6 max-w-xl text-lg">Reúne cuentas, tarjetas y monedas, reparte el presupuesto del mes y comparte los números con tu familia.</p>
-          <Link href="/auth/register" className="mt-8 inline-block rounded-xl bg-white px-6 py-3.5 font-semibold text-(--tinta) hover:bg-(--lavado)">Crear cuenta</Link>
+          <Link href="/auth/register" className="mt-8 inline-block rounded-xl bg-(--sol) px-6 py-3.5 font-semibold text-(--tinta) hover:brightness-105">Crear cuenta</Link>
         </section>
       </div>
       <section className="mx-auto grid max-w-6xl gap-x-10 gap-y-12 px-5 py-20 sm:grid-cols-2 lg:grid-cols-3">

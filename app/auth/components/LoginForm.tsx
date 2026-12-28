@@ -13,7 +13,7 @@ export const CipherAccessPortal = () => {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   return (
-    <Acceso titulo="Inicia sesión" tinte="#1f5fd0">
+    <Acceso titulo="Inicia sesión" tinte="#002a8f">
       <form className="space-y-4" onSubmit={async (e) => {
         e.preventDefault(); setOcupado(true); setError("");
         try { await loginUser(f); router.push("/router/dashboard"); } catch (err) { setError((err as Error).message); setOcupado(false); }

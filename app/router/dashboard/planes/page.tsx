@@ -24,7 +24,7 @@ export default function Planes() {
                 <li key={p.id}>
                   <div className="flex items-baseline justify-between gap-3"><h3 className="font-semibold">{p.name}</h3><span className="tabular-nums">{Math.round(g.porcentaje)} %</span></div>
                   <p className="mb-2 text-sm text-(--tinta-2)">{p.description}, tarjeta terminada en {p.card?.number.slice(-4)}</p>
-                  <Medidor nombre={`Gastado de ${p.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "#c62f30" : "var(--gastos)"} />
+                  <Medidor nombre={`Gastado de ${p.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "var(--gastos)" : "var(--tinte)"} />
                   <p className="mt-2 text-sm">{dinero(g.gastado, m)} de {dinero(p.presupuesto, m)}. {g.queda >= 0 ? `Quedan ${dinero(g.queda, m)}.` : <strong>Te has pasado {dinero(-g.queda, m)}.</strong>}</p>
                 </li>);
             })}</ul>

@@ -64,7 +64,7 @@ const base = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl 
 export const estiloBoton = {
   lleno: base + "bg-(--tinte) text-white hover:brightness-110",
   suave: base + "bg-(--lavado-2) text-(--tinta) hover:bg-(--lavado)",
-  peligro: base + "bg-[#c62f30] text-white hover:brightness-110",
+  peligro: base + "bg-[#c8102e] text-white hover:brightness-110",
 };
 
 const control = "mt-1 block h-11 w-full min-w-0 rounded-xl border border-[#8b95ab] bg-white px-3 text-base text-(--tinta)";
@@ -91,7 +91,7 @@ export function Selector({ etiqueta, opciones, ...p }: React.SelectHTMLAttribute
 }
 
 export function Aviso({ tipo, children }: { tipo: "error" | "bien" | "atencion"; children: React.ReactNode }) {
-  const [Icono, color] = { error: [CircleAlert, "text-[#c62f30]"], bien: [CircleCheck, "text-[#006c10]"], atencion: [TriangleAlert, "text-[#8a5a00]"] }[tipo] as [typeof CircleAlert, string];
+  const [Icono, color] = { error: [CircleAlert, "text-[#c8102e]"], bien: [CircleCheck, "text-[#006c10]"], atencion: [TriangleAlert, "text-[#8a5a00]"] }[tipo] as [typeof CircleAlert, string];
   return (
     <div role={tipo === "error" ? "alert" : "status"} className="flex items-start gap-2 rounded-xl bg-white p-3 text-sm ring-1 ring-(--linea)">
       <Icono size={18} className={cn("mt-px shrink-0", color)} /><div>{children}</div>

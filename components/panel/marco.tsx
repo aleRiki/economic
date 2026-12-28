@@ -54,7 +54,7 @@ export function Marco({ children }: { children: React.ReactNode }) {
                 <Link key={r} href={r} ref={i === actual ? enlace : undefined} aria-current={i === actual ? "page" : undefined}
                   className={`relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-colors ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
                   {i === actual && <motion.span layoutId="seccion" className="absolute inset-0 rounded-xl bg-(--tinte)" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-                  <Icono size={18} className="relative" /><span className="relative">{nombre}</span>
+                  <Icono size={18} className={`relative ${i === actual ? "text-(--sol)" : ""}`} /><span className="relative">{nombre}</span>
                 </Link>
               ))}
             </nav>

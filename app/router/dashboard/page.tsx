@@ -57,7 +57,7 @@ export default function Inicio() {
               {presupuestos.slice(0, 3).map((x) => {
                 const g = gastoPresupuesto(x, movimientos, hoy); const mon = monedaDe(x.card?.id);
                 return <li key={"p" + x.id}><p className="mb-1.5 flex justify-between gap-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.gastado, mon)} de {dinero(x.presupuesto, mon)}</span></p>
-                  <Medidor nombre={`Gastado de ${x.name}`} porcentaje={g.porcentaje} color="var(--gastos)" /></li>;
+                  <Medidor nombre={`Gastado de ${x.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "var(--gastos)" : "var(--tinte)"} /></li>;
               })}
               {metas.slice(0, 3).map((x) => {
                 const g = progresoMeta(x); const mon = x.account?.type ?? monedaDe(x.card?.id);
