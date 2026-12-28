@@ -39,10 +39,10 @@ const casos: [string, RegExp][] = [
   ["gastos de noviembre", /75,00 \$ en noviembre/],
   ["gastos de hoy", /60,00 \$ hoy/],
   ["que gaste ayer", /5,00 \$ ayer/],
-  ["¿En qué gasto más?", /Alquiler/],
+  ["¿En qué gasto más?", /Alquiler: 140,00 \$[\s\S]*Supermercado: 60,00 \$/],
   ["cuánto he ingresado", /1\.000,00 \$/],
   ["¿Cómo van mis presupuestos?", /Casa: 205,00 \$ de 300,00 \$/],
-  ["¿Me paso en casa?", /Casa/],
+  ["¿Me paso en casa?", /Casa: 205,00 \$ de 300,00 \$\. A este ritmo llegarás a 635,50 \$/],
   ["¿Llego a mi meta?", /Viaje a Montevideo[\s\S]*100,00 \$ al mes/],
   ["como va el viaje a montevideo", /400,00 \$ de 1\.000,00 \$/],
   ["¿Cuánto me quedará a fin de mes?", /679,50 \$/],
@@ -51,6 +51,32 @@ const casos: [string, RegExp][] = [
   ["a cómo está el euro", /EUR: 1,10 \$/],
   ["qué me falta por comprar", /Pan/],
   ["qué tarjetas tengo", /Personal: Visa terminada en 1111, Banco Norte/],
+  ["cuanto gaste anteayer", /nada el 8 de diciembre/],
+  ["cuanto gaste el 3 de diciembre", /140,00 \$ el 3 de diciembre/],
+  ["cuanto gaste este año", /280,00 \$ en 2026/],
+  ["cuanto gaste el año pasado", /nada en 2025/],
+  ["gastos de diciembre de 2025", /nada en diciembre de 2025/],
+  ["gastos de noviembre del año pasado", /nada en noviembre de 2025/],
+  ["gastos entre noviembre y diciembre", /280,00 \$ de noviembre a diciembre/],
+  ["gastos de los últimos 2 días", /65,00 \$ en los últimos 2 días/],
+  ["cuanto gasté la última semana", /65,00 \$ en los últimos 7 días/],
+  ["cuanto gaste el último mes", /280,00 \$ en los últimos 30 días/],
+  ["cuanto gaste la semana pasada", /140,00 \$ la semana pasada/],
+  ["cuanto gaste en 2025", /nada en 2025/],
+  ["gastos del 1 al 5 de diciembre", /140,00 \$ del 1 al 5 de diciembre/],
+  ["gastos de ayer y hoy", /65,00 \$ entre ayer y hoy/],
+  ...["antes de noviembre", "a partir de noviembre", "después de octubre", "excepto en noviembre", "desde ayer", "hasta ayer", "el mes que viene", "anoche"].map((x): [string, RegExp] => [`cuanto gaste ${x}`, /no entiendo ese periodo/i]),
+  ["cuanto gaste en comida y alquiler", /200,00 \$ en Alquiler y Supermercado/],
+  ["cuanto gaste por ropa", /No reconozco «ropa»/],
+  ["cuanto gaste ropa este mes", /No reconozco «ropa»/],
+  ["cuanto gaste el trimestre pasado", /no entiendo ese periodo/i],
+  ["cuanto gaste desde el lunes", /no entiendo ese periodo/i],
+  ["cuanto gaste el día 5", /no entiendo ese periodo/i],
+  ["¿Cuánto gasté en restaurantes?", /No reconozco «restaurantes».*205,00 \$/],
+  ["cuanto gaste con la tarjeta banco", /No reconozco «tarjeta banco».*205,00 \$/],
+  ["cuanto he gastado en total", /^Has gastado 205,00 \$/],
+  ["cuanto he gastado en dinero este mes", /^Has gastado 205,00 \$/],
+  ["¿Cuánto puedo gastar en comida?", /para todos tus gastos.*36,14 \$ al día/],
   ["léeme el panel", /1\.110,00 \$[\s\S]*205,00 \$/],
 ];
 for (const [p, esperado] of casos) test(p, () => assert.match(di(p), esperado));
@@ -75,6 +101,35 @@ test("avisa si faltan datos en vez de darlos por buenos", () => {
 
 test("sin datos lo dice con claridad", () => {
   const vacio: DatosAsistente = { cuentas: [], tarjetas: [], movimientos: [], tasas: [], metas: [], presupuestos: [], tareas: [], fallos: [] };
-  for (const s of SUGERENCIAS) assert.ok(di(s, vacio).length > 10, s);
+  for (const s of SUGERENCIAS) assert.doesNotMatch(di(s, vacio), /no sé responder|NaN|undefined/i, s);
   assert.match(di("mis metas", vacio), /no tienes metas/i);
+});
+
+test("una meta o un presupuesto que se llama como una categoría no desvía las preguntas de gasto", () => {
+  const d = { ...datos, metas: [{ ...datos.metas[0], name: "Comida" }] };
+  assert.match(di("¿Cuánto gasté en comida?", d), /60,00 \$ en Supermercado/);
+  assert.match(di("¿cómo va comida?", d), /Así va esta meta/);
+});
+
+test("si no se pudo leer algo, no dice que no exista", () => {
+  for (const [q, fallo] of [["cuánto tengo", "las cuentas"], ["mis metas", "las metas"], ["mis presupuestos", "los presupuestos"], ["mis tarjetas", "las tarjetas"], ["últimos movimientos", "los movimientos"], ["cuánto gasté", "los movimientos"]]) {
+    const r = di(q, { ...datos, cuentas: [], metas: [], presupuestos: [], tarjetas: [], movimientos: [], fallos: [fallo] });
+    assert.match(r, /no se pudieron leer/i, q);
+    assert.doesNotMatch(r, /todavía no tienes|no has gastado/i, q);
+  }
+});
+
+test("un mes sin año que aún no ha llegado es el del año anterior", () => {
+  const enero = new Date(2027, 0, 5, 9);
+  assert.match(responder("gastos de diciembre", datos, enero).texto, /205,00/);
+});
+
+test("avisa de datos cortados solo si el periodo llega antes del primer movimiento", () => {
+  const muchos = Array.from({ length: 50 }, (_, i) => mov("withdraw", 1, "rent", 12, 1 + (i % 9)));
+  assert.doesNotMatch(di("gastos de ayer", { ...datos, movimientos: muchos }), /últimos 50 movimientos/);
+});
+
+test("una meta vencida y un presupuesto pasado lo dicen", () => {
+  assert.match(di("mis metas", { ...datos, metas: [{ ...datos.metas[0], fecha: "2026-11-01" }] }), /La fecha ya pasó y faltan 600,00 \$/);
+  assert.match(di("mis presupuestos", { ...datos, presupuestos: [{ ...datos.presupuestos[0], presupuesto: 100 }] }), /Te has pasado 105,00 \$/);
 });

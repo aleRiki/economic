@@ -48,7 +48,7 @@ export function Asistente({ className }: { className?: string }) {
 
   return (
     <>
-      <button onClick={() => dialogo.current?.showModal()} aria-haspopup="dialog" className={cn("flex min-h-11 items-center justify-center gap-2 rounded-xl bg-(--sol) px-3 text-sm font-semibold text-(--tinta) hover:brightness-95 sm:max-lg:min-h-14 sm:max-lg:flex-col sm:max-lg:gap-1 sm:max-lg:px-1 sm:max-lg:text-xs sm:max-lg:bajo:min-h-10", className)}>
+      <button onClick={() => dialogo.current?.showModal()} aria-haspopup="dialog" className={cn("flex min-h-11 items-center justify-center gap-2 rounded-xl bg-(--sol) px-3 text-sm font-semibold text-(--tinta) hover:brightness-95 sm:max-lg:min-h-14 sm:max-lg:flex-col sm:max-lg:gap-1 sm:max-lg:px-1 sm:max-lg:text-xs sm:max-lg:bajo:min-h-11", className)}>
         <MessageCircleQuestion size={18} className="shrink-0" /><span className="sm:max-lg:bajo:sr-only">Preguntar</span>
       </button>
       <dialog ref={dialogo} aria-labelledby={id + "t"} onClose={() => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }} onClick={(e) => { if (e.target === dialogo.current) cerrar(); }}

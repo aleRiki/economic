@@ -1,11 +1,14 @@
-import { claveDia, fechaDeClave, gastoPresupuesto, progresoMeta, resumen, type Movimiento, type Tasas } from "./finanzas.ts";
+import { claveDia, fechaDeClave, gastoPresupuesto, porcentajeDe, progresoMeta, resumen, type Avance, type Movimiento, type Tasas } from "./finanzas.ts";
 
 const diasDelMes = (hoy: Date) => new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
+
+/** La API ingresa en la tarjeta lo que se apunta en una meta: es dinero apartado, no para gastar. */
+const deMeta = (m: Movimiento) => m.transactionType === "deposit" && m.category === "other_income" && /^(Progreso de meta|Meta de ahorro completada): /.test(m.description);
 
 /** Cierre del mes si se sigue gastando al ritmo de los días que ya han pasado. No supone más ingresos. */
 export function previsionMes(movs: Movimiento[], tasas: Tasas, saldo: number, hoy: Date) {
   const mes = claveDia(hoy).slice(0, 7);
-  const r = resumen(movs.filter((m) => claveDia(m.createAt).startsWith(mes)), tasas);
+  const r = resumen(movs.filter((m) => claveDia(m.createAt).startsWith(mes) && !deMeta(m)), tasas);
   const ritmo = r.gastos / hoy.getDate();
   const restantes = diasDelMes(hoy) - hoy.getDate();
   return {
@@ -22,8 +25,6 @@ export function ritmoPresupuesto(p: Parameters<typeof gastoPresupuesto>[0], movs
   return { ...g, alDia: Math.max(0, g.queda) / (dias - hoy.getDate() + 1), previsto, sePasara: previsto > Number(p.presupuesto) };
 }
 
-interface Avance { amount: number | string; progreso: number; completed: boolean }
-
 /** `null` si la meta no tiene fecha o ya está cumplida. */
 export function planMeta(m: Avance & { fecha?: string | null }, hoy: Date) {
   const { objetivo, logrado, porcentaje } = progresoMeta(m);
@@ -35,7 +36,25 @@ export function planMeta(m: Avance & { fecha?: string | null }, hoy: Date) {
 }
 
 /** Dinero que moverá la API al subir la meta hasta ese porcentaje. */
-export function avanceMeta(m: Avance & { movido?: string | null }, porcentaje: number) {
+export function avanceMeta(m: Avance, porcentaje: number) {
   const { objetivo, logrado } = progresoMeta(m);
   return Math.max(0, Math.round((objetivo * porcentaje - Number(m.movido ?? logrado) * 100)) / 100);
+}
+
+/** Lo que se envía al cambiar el objetivo. El avance solo se baja, porque al subirlo la API movería dinero. */
+export function cambioMeta(m: Avance, objetivo: number) {
+  const { logrado } = progresoMeta(m);
+  const progreso = porcentajeDe(logrado, objetivo);
+  return {
+    amount: objetivo,
+    ...(m.completed && logrado < objetivo && { completed: false }),
+    ...(progreso < m.progreso && logrado < objetivo && { progreso }),
+  };
+}
+
+/** La API ignora un avance menor que el guardado: si quedó por encima de lo movido, antes se ajusta. */
+export function pasosAvance(m: Avance, nuevo: number): { completed?: boolean; progreso: number }[] {
+  const { porcentaje } = progresoMeta(m);
+  const ajuste = m.completed ? [{ completed: false, progreso: porcentaje }] : m.progreso > porcentaje ? [{ progreso: porcentaje }] : [];
+  return [...ajuste, nuevo === 100 ? { completed: true, progreso: 100 } : { progreso: nuevo }];
 }

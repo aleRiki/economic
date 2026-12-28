@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { avanceMeta, planMeta, previsionMes, ritmoPresupuesto } from "./planes.ts";
-import type { Movimiento } from "./finanzas.ts";
+import { avanceMeta, cambioMeta, pasosAvance, planMeta, previsionMes, ritmoPresupuesto } from "./planes.ts";
+import { progresoMeta, type Movimiento } from "./finanzas.ts";
 
 process.env.TZ = "America/Havana";
 const tasas = { USD: 1, EUR: 1.1 };
@@ -55,4 +55,42 @@ test("avanzar una meta ingresa solo lo que falta hasta ese avance", () => {
   assert.equal(avanceMeta(m, 50), 300);
   assert.equal(avanceMeta({ ...m, movido: "450.00" }, 50), 50);
   assert.equal(avanceMeta({ ...m, movido: "600.00" }, 50), 0);
+});
+
+const ahorro = { type: "ahorro" as const, amount: "100.00", progreso: 50, completed: false, movido: "50.00" };
+
+test("una meta de ahorro enseña lo que se ha movido, no el porcentaje de un objetivo nuevo", () => {
+  assert.deepEqual(progresoMeta({ ...ahorro, amount: "1000.00" }), { objetivo: 1000, logrado: 50, porcentaje: 5 });
+  assert.deepEqual(progresoMeta({ ...ahorro, amount: "1000.00", progreso: 100, completed: true, movido: "100.00" }), { objetivo: 1000, logrado: 100, porcentaje: 10 });
+  assert.deepEqual(progresoMeta({ ...ahorro, amount: "40.00" }), { objetivo: 40, logrado: 50, porcentaje: 100 });
+  // Casi cumplida no es cumplida.
+  assert.equal(progresoMeta({ ...ahorro, movido: "99.90" }).porcentaje, 99);
+  assert.equal(planMeta({ ...ahorro, amount: "1000.00", fecha: "2027-02-10" }, hoy)?.alMes, 475);
+});
+
+test("editar el objetivo baja el avance guardado y reabre la meta, sin pedir nunca que mueva dinero", () => {
+  assert.deepEqual(cambioMeta(ahorro, 100), { amount: 100 });
+  assert.deepEqual(cambioMeta(ahorro, 1000), { amount: 1000, progreso: 5 });
+  // Subir el avance haría que la API ingresara: al bajar el objetivo no se envía.
+  assert.deepEqual(cambioMeta(ahorro, 80), { amount: 80 });
+  const hecha = { ...ahorro, progreso: 100, completed: true, movido: "100.00" };
+  assert.deepEqual(cambioMeta(hecha, 1000), { amount: 1000, completed: false, progreso: 10 });
+  assert.deepEqual(cambioMeta(hecha, 60), { amount: 60 });
+  assert.deepEqual(cambioMeta({ ...hecha, progreso: 0 }, 1000), { amount: 1000, completed: false });
+  assert.deepEqual(cambioMeta({ ...ahorro, type: "gasto" }, 1000), { amount: 1000, progreso: 5 });
+});
+
+test("si el avance guardado se quedó por encima de lo movido, se ajusta antes de avanzar", () => {
+  assert.deepEqual(pasosAvance(ahorro, 60), [{ progreso: 60 }]);
+  assert.deepEqual(pasosAvance(ahorro, 100), [{ completed: true, progreso: 100 }]);
+  assert.deepEqual(pasosAvance({ ...ahorro, amount: "1000.00" }, 20), [{ progreso: 5 }, { progreso: 20 }]);
+  assert.deepEqual(pasosAvance({ ...ahorro, amount: "1000.00", progreso: 100, completed: true, movido: "100.00" }, 20), [{ completed: false, progreso: 10 }, { progreso: 20 }]);
+});
+
+test("lo ahorrado en metas no cuenta como dinero para gastar", () => {
+  const meta = (description: string) => ({ ...mov("deposit", 500, 12, 2), category: "other_income", description });
+  const base = [mov("deposit", 1000, 12, 1), mov("withdraw", 120, 12, 5)];
+  const sin = previsionMes(base, tasas, 0, hoy);
+  assert.deepEqual(previsionMes([...base, meta("Progreso de meta: Viaje"), meta("Meta de ahorro completada: Viaje")], tasas, 0, hoy), sin);
+  assert.equal(previsionMes([...base, meta("Regalo")], tasas, 0, hoy).ingresos, 1500);
 });

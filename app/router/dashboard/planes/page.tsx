@@ -6,7 +6,7 @@ import { useDatos } from "@/components/panel/datos";
 import { Aviso, AvisosDatos, Banda, Boton, Campo, Confirmar, Dialogo, Esqueleto, Medidor, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
 import { api, crearMovimiento, type Meta, type Presupuesto } from "@/lib/api";
 import { CATEGORIAS, claveDia, dinero, fechaDeClave, monedasSinTasa, nombreCategoria, patrimonio, progresoMeta } from "@/lib/finanzas";
-import { avanceMeta, planMeta, previsionMes, ritmoPresupuesto } from "@/lib/planes";
+import { avanceMeta, cambioMeta, pasosAvance, planMeta, previsionMes, ritmoPresupuesto } from "@/lib/planes";
 import { describir } from "@/lib/tarjeta";
 
 type Abierto = { que: "gastar" | "editarP" | "borrarP"; p: Presupuesto } | { que: "avanzar" | "editarM" | "borrarM"; m: Meta } | null;
@@ -26,7 +26,7 @@ export default function Planes() {
     <>
       <Banda titulo="Planes" etiqueta="Presupuestos dentro de su límite este mes" cifra={presupuestos.length ? `${presupuestos.length - pasados} de ${presupuestos.length}` : "Ninguno todavía"} />
       <AvisosDatos sinTasa={[...new Set([...riqueza.sinTasa, ...monedasSinTasa(movimientos, mapa)])]} />
-      <Panel titulo={`Cómo acabará ${hoy.toLocaleDateString("es-ES", { month: "long" })}`} nota="Si sigues gastando al ritmo de lo que va de mes, sin contar ingresos nuevos.">
+      <Panel titulo={`Cómo acabará ${hoy.toLocaleDateString("es-ES", { month: "long" })}`} nota="Si sigues gastando al ritmo de lo que va de mes, sin contar ingresos nuevos. Lo apartado en metas no cuenta como dinero para gastar.">
         {cargando ? <Esqueleto alto="h-24" /> : <Prevision {...previsionMes(movimientos, mapa, riqueza.total, hoy)} />}
       </Panel>
       <div className="grid items-start gap-4 @[45rem]:grid-cols-2">
@@ -43,7 +43,7 @@ export default function Planes() {
                     : g.sePasara ? <strong>A este ritmo llegarás a {dinero(g.previsto, m)} y te pasarás. Para evitarlo, gasta como mucho {dinero(g.alDia, m)} al día.</strong>
                     : `Puedes gastar ${dinero(g.alDia, m)} al día hasta fin de mes.`}</p>
                   <Acciones nombre={p.name} borrable={esMio(p)} onEditar={() => setAbierto({ que: "editarP", p })} onBorrar={() => setAbierto({ que: "borrarP", p })}>
-                    {p.card && <Boton variante="suave" onClick={() => setAbierto({ que: "gastar", p })}>Registrar gasto</Boton>}
+                    {p.card && <Boton variante="suave" aria-label={`Registrar gasto en ${p.name}`} onClick={() => setAbierto({ que: "gastar", p })}>Registrar gasto</Boton>}
                   </Acciones>
                 </li>);
             })}</ul>
@@ -56,13 +56,13 @@ export default function Planes() {
               return (
                 <li key={x.id}>
                   <div className="flex items-baseline justify-between gap-3"><h3 className="min-w-0 font-semibold">{x.name}</h3><span className="tabular-nums">{g.porcentaje} %</span></div>
-                  <p className="mb-2 text-sm text-(--tinta-2)">{x.type === "ahorro" ? "Meta de ahorro" : `Meta de gasto${x.presupuesto ? ` en ${x.presupuesto.name}` : ""}`}{x.fecha && `, para el ${fechaLarga(x.fecha)}`}</p>
+                  <p className="mb-2 text-sm text-(--tinta-2)">{x.type === "ahorro" ? "Meta de ahorro" : `Meta de gasto${x.presupuesto ? ` en ${x.presupuesto.name}` : ", sin presupuesto"}`}{x.fecha && `, para el ${fechaLarga(x.fecha)}`}</p>
                   <Medidor nombre={`Progreso de ${x.name}`} porcentaje={g.porcentaje} color="var(--ingresos)" />
                   <p className="mt-2 text-sm">{dinero(g.logrado, m)} de {dinero(g.objetivo, m)}. {g.porcentaje >= 100 ? "Meta cumplida." : !plan ? `Faltan ${dinero(g.objetivo - g.logrado, m)}.`
                     : plan.vencida ? <strong>La fecha ya pasó y faltan {dinero(plan.falta, m)}.</strong>
                     : <>Para llegar a tiempo, {x.type === "ahorro" ? "ahorra" : "avanza"} <strong>{dinero(plan.alMes, m)} al mes</strong>.</>}</p>
                   <Acciones nombre={x.name} borrable={esMio(x)} onEditar={() => setAbierto({ que: "editarM", m: x })} onBorrar={() => setAbierto({ que: "borrarM", m: x })}>
-                    {g.porcentaje < 100 && <Boton variante="suave" onClick={() => setAbierto({ que: "avanzar", m: x })}>Apuntar avance</Boton>}
+                    {g.porcentaje < 100 && (x.type === "ahorro" || x.presupuesto) && <Boton variante="suave" aria-label={`Apuntar avance de ${x.name}`} onClick={() => setAbierto({ que: "avanzar", m: x })}>Apuntar avance</Boton>}
                   </Acciones>
                 </li>);
             })}</ul>
@@ -74,9 +74,9 @@ export default function Planes() {
       {abierto?.que === "editarP" && <EditarPresupuesto p={abierto.p} onCerrar={cerrar} />}
       {abierto?.que === "avanzar" && <Avanzar m={abierto.m} moneda={monedaMeta(abierto.m)} onCerrar={cerrar} />}
       {abierto?.que === "editarM" && <EditarMeta m={abierto.m} onCerrar={cerrar} />}
-      {abierto?.que === "borrarP" && <Confirmar titulo="¿Borrar este presupuesto?" detalle={`«${abierto.p.name}» desaparecerá para todos sus miembros y no podrás deshacerlo. Los gastos ya registrados se conservan.`} accion="Borrar presupuesto"
+      {abierto?.que === "borrarP" && <Confirmar titulo="¿Eliminar este presupuesto?" detalle={`«${abierto.p.name}» desaparecerá para todos sus miembros y no podrás deshacerlo. Los gastos ya registrados se conservan.`} accion="Eliminar presupuesto"
         onConfirmar={async () => { await api("DELETE", `/presupuesto/${abierto.p.id}`); await recargar(); }} onCerrar={cerrar} />}
-      {abierto?.que === "borrarM" && <Confirmar titulo="¿Borrar esta meta?" detalle={`«${abierto.m.name}» desaparecerá para todos sus miembros y no podrás deshacerlo. El dinero ya apuntado se queda en la tarjeta.`} accion="Borrar meta"
+      {abierto?.que === "borrarM" && <Confirmar titulo="¿Eliminar esta meta?" detalle={`«${abierto.m.name}» desaparecerá para todos sus miembros y no podrás deshacerlo. El dinero ya apuntado se queda en la tarjeta.`} accion="Eliminar meta"
         onConfirmar={async () => { await api("DELETE", `/metas/${abierto.m.id}`); await recargar(); }} onCerrar={cerrar} />}
     </>
   );
@@ -101,7 +101,7 @@ function Acciones({ nombre, borrable, onEditar, onBorrar, children }: { nombre: 
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {children}
       <Boton variante="suave" aria-label={`Editar ${nombre}`} onClick={onEditar}>Editar</Boton>
-      {borrable && <button aria-label={`Borrar ${nombre}`} onClick={onBorrar} className="ml-auto grid size-11 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>}
+      {borrable && <button aria-label={`Eliminar ${nombre}`} onClick={onBorrar} className="ml-auto grid size-11 place-items-center rounded-xl hover:bg-(--lavado-2)"><Trash2 size={16} /></button>}
     </div>
   );
 }
@@ -145,7 +145,7 @@ function EditarPresupuesto({ p, onCerrar }: { p: Presupuesto; onCerrar: () => vo
 function EditarMeta({ m, onCerrar }: { m: Meta; onCerrar: () => void }) {
   const [f, setF] = useState({ nombre: m.name, objetivo: String(Number(m.amount)), fecha: m.fecha ?? "" });
   return (
-    <Ventana titulo="Editar meta" accion="Guardar cambios" onCerrar={onCerrar} guardar={() => api("PATCH", `/metas/${m.id}`, { name: f.nombre, amount: Number(f.objetivo), fecha: f.fecha || null })}>
+    <Ventana titulo="Editar meta" accion="Guardar cambios" onCerrar={onCerrar} guardar={() => api("PATCH", `/metas/${m.id}`, { name: f.nombre, fecha: f.fecha || null, ...(Number(f.objetivo) !== Number(m.amount) && cambioMeta(m, Number(f.objetivo))) })}>
       <Campo etiqueta="Nombre" required value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
       <Campo etiqueta="Cuánto quieres reunir" type="number" min="0.01" step="0.01" required value={f.objetivo} onChange={(e) => setF({ ...f, objetivo: e.target.value })} />
       <Campo etiqueta="Fecha límite (opcional)" ayuda="Déjala vacía para quitarla." type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
@@ -159,7 +159,7 @@ function Avanzar({ m, moneda, onCerrar }: { m: Meta; moneda: string; onCerrar: (
   const nuevo = Number(v);
   const valido = Number.isInteger(nuevo) && nuevo > actual && nuevo <= 100;
   return (
-    <Ventana titulo={`Apuntar avance de ${m.name}`} accion="Apuntar avance" onCerrar={onCerrar} guardar={() => api("PATCH", `/metas/${m.id}`, nuevo === 100 ? { completed: true, progreso: 100 } : { progreso: nuevo })}>
+    <Ventana titulo={`Apuntar avance de ${m.name}`} accion="Apuntar avance" onCerrar={onCerrar} guardar={async () => { for (const paso of pasosAvance(m, nuevo)) await api("PATCH", `/metas/${m.id}`, paso); }}>
       <Campo etiqueta="Porcentaje conseguido" ayuda={`Ahora está en ${actual} %. Escribe un número entero hasta 100.`} type="number" inputMode="numeric" min={actual + 1} max="100" step="1" required value={v} onChange={(e) => setV(e.target.value)} />
       {valido && <Aviso tipo="atencion">{m.type === "ahorro" ? `Se ingresarán ${dinero(avanceMeta(m, nuevo), moneda)} en la tarjeta de la meta.` : "Se registrará el gasto que corresponda en la tarjeta de su presupuesto."} No se deshace al bajar el porcentaje.</Aviso>}
     </Ventana>

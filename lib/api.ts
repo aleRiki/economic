@@ -1,4 +1,5 @@
 import axios from "axios";
+import { traducir } from "./errores.ts";
 import type { Movimiento, TipoMovimiento } from "./finanzas";
 import type { Marca } from "./tarjeta";
 
@@ -45,11 +46,9 @@ export async function api<T>(metodo: "GET" | "POST" | "PATCH" | "DELETE", ruta: 
     if (!e.response) throw new ErrorApi("No hay conexión con el servidor. Comprueba tu red y vuelve a intentarlo.");
     const { status } = e.response;
     if (status === 401) throw new SesionCaducada("Tu sesión ha caducado. Inicia sesión de nuevo.", status);
-    const m = e.response.data?.message;
-    const texto = Array.isArray(m) ? m.join(". ") : m;
+    const texto = traducir(e.response.data?.message, status);
     // «Forbidden resource» es el texto genérico de Nest; cualquier otro lo escribió la API para el usuario.
     if (status === 403 && (!texto || texto === "Forbidden resource")) throw new ErrorApi("Solo un administrador puede hacer este cambio.", status);
-    if (texto === "Insufficient funds on the card.") throw new ErrorApi("La tarjeta no tiene saldo suficiente para este gasto.", status);
     throw new ErrorApi(texto || "El servidor no pudo completar la operación. Vuelve a intentarlo.", status);
   }
 }
