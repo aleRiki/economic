@@ -1,4 +1,5 @@
 import axios from "axios";
+import { traducir } from "./errores";
 // Asumiendo que estos tipos están definidos en tu frontend
 import { RegisterDto, LoginDto } from "@/app/auth/types/auth";
 
@@ -32,7 +33,7 @@ const throwApiError = (error: unknown, defaultMessage: string): never => {
       (typeof error.response?.data === "string" ? error.response.data : null) ||
       error.message;
 
-    throw new Error(apiMessage || defaultMessage);
+    throw new Error(traducir(apiMessage, error.response?.status ?? 0) || defaultMessage);
   }
 
   throw new Error(defaultMessage);

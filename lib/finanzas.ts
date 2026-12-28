@@ -183,8 +183,17 @@ export function gastoPresupuesto(p: { presupuesto: number | string; card: { id: 
   return { gastado, queda: tope - gastado, porcentaje: tope > 0 ? (gastado / tope) * 100 : 0 };
 }
 
-export function progresoMeta(m: { amount: number | string; progreso: number; completed: boolean }) {
+export interface Avance { type?: "gasto" | "ahorro"; amount: number | string; progreso: number; completed: boolean; movido?: string | null }
+
+/** Porcentaje entero que solo llega a 100 si se reunió todo. */
+export const porcentajeDe = (logrado: number, objetivo: number) =>
+  logrado >= objetivo ? 100 : Math.min(99, Math.round((logrado / objetivo) * 100));
+
+/** Manda el dinero que se movió: el porcentaje guardado es de cuando se apuntó, quizá con otro objetivo. */
+export function progresoMeta(m: Avance) {
   const objetivo = Number(m.amount) || 0;
+  const movido = Number(m.movido ?? NaN);
+  if (movido >= 0 && (m.type === "ahorro" || (m.completed && movido > 0 && movido < objetivo))) return { objetivo, logrado: movido, porcentaje: porcentajeDe(movido, objetivo) };
   const porcentaje = m.completed ? 100 : Math.min(100, Math.max(0, Number(m.progreso) || 0));
   return { objetivo, logrado: (objetivo * porcentaje) / 100, porcentaje };
 }

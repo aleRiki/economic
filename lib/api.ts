@@ -1,5 +1,7 @@
 import axios from "axios";
+import { traducir } from "./errores.ts";
 import type { Movimiento, TipoMovimiento } from "./finanzas";
+import type { Marca } from "./tarjeta";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api/v1";
 
@@ -9,13 +11,13 @@ export interface Cuenta {
   id: number; name: string; type: string; balance: string; typeAccount: "personal" | "familiar";
   bank?: Banco | null; users?: Usuario[]; createAt: string;
 }
-export interface Tarjeta { id: number; number: string; balance: string; account: { id: number; name: string; type: string; typeAccount: string } }
+export interface Tarjeta { id: number; number: string; marca?: Marca | null; balance: string; account: { id: number; name: string; type: string; typeAccount: string } }
 export interface Tasa { id: number; currency: string; rateToUSD: string; updatedAt: string }
 export interface Meta {
   id: number; name: string; description: string | null; type: "gasto" | "ahorro"; amount: string; progreso: number;
-  completed: boolean; presupuesto: { id: number; name: string } | null; card: { id: number } | null; account: { id: number; type: string } | null;
+  completed: boolean; fecha?: string | null; movido?: string | null; creadorId?: number | null; presupuesto: { id: number; name: string } | null; card: { id: number } | null; account: { id: number; type: string } | null;
 }
-export interface Presupuesto { id: number; name: string; description: string; presupuesto: number; card: { id: number; number: string } | null }
+export interface Presupuesto { id: number; name: string; description: string; presupuesto: number; creadorId?: number | null; card: { id: number; number: string; marca?: Marca | null } | null }
 export interface Tarea {
   id: number; title: string; description: string; isCompleted: boolean; type: string; spentAmount: string;
   presupuesto: { id: number; name: string } | null;
@@ -44,11 +46,9 @@ export async function api<T>(metodo: "GET" | "POST" | "PATCH" | "DELETE", ruta: 
     if (!e.response) throw new ErrorApi("No hay conexión con el servidor. Comprueba tu red y vuelve a intentarlo.");
     const { status } = e.response;
     if (status === 401) throw new SesionCaducada("Tu sesión ha caducado. Inicia sesión de nuevo.", status);
-    const m = e.response.data?.message;
-    const texto = Array.isArray(m) ? m.join(". ") : m;
+    const texto = traducir(e.response.data?.message, status);
     // «Forbidden resource» es el texto genérico de Nest; cualquier otro lo escribió la API para el usuario.
     if (status === 403 && (!texto || texto === "Forbidden resource")) throw new ErrorApi("Solo un administrador puede hacer este cambio.", status);
-    if (texto === "Insufficient funds on the card.") throw new ErrorApi("La tarjeta no tiene saldo suficiente para este gasto.", status);
     throw new ErrorApi(texto || "El servidor no pudo completar la operación. Vuelve a intentarlo.", status);
   }
 }
