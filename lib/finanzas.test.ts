@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  agrupar, aUSD, claveDia, evolucionPatrimonio, gastoPresupuesto, mapaTasas, normalizarMoneda,
+  agrupar, aUSD, claveDia, convertir, dinero, evolucionPatrimonio, gastoPresupuesto, mapaTasas, normalizarMoneda,
   monedasSinTasa, patrimonio, porCategoria, porMoneda, progresoMeta, resumen, serie,
   type Movimiento,
 } from "./finanzas.ts";
@@ -180,4 +180,20 @@ test("la evolución usa el neto del día cuando hay varios movimientos", () => {
     mov(4, "deposit", "50", "USD", local(2026, 12, 2, 21)),
   ], tasas, new Date(2026, 11, 2));
   assert.deepEqual(e, [{ clave: "2026-12-01", saldo: 750 }, { clave: "2026-12-02", saldo: 1000 }]);
+});
+
+test("convertir entre monedas exige las dos tasas", () => {
+  const t = { USD: 1, EUR: 1.1 };
+  assert.equal(convertir(110, "USD", "EUR", t)?.toFixed(2), "100.00");
+  assert.equal(convertir(110, "USD", "MXN", t), null);
+  assert.equal(convertir(110, "MXN", "USD", t), null);
+});
+
+test("un importe de moneda desconocida se escribe sin símbolo", () => {
+  assert.equal(dinero(1234.5, null), "1.234,50");
+});
+
+test("solo los dólares llevan el símbolo $", () => {
+  const de = (m: string) => dinero(1234.5, m).replace(/\u00a0/g, " ");
+  assert.deepEqual(["USD", "EUR", "CUP", "MXN", "UYU"].map(de), ["1.234,50 $", "1.234,50 €", "1.234,50 CUP", "1.234,50 MXN", "1.234,50 UYU"]);
 });

@@ -71,7 +71,7 @@ function almacen() {
   try { return window.localStorage; } catch { return null; }
 }
 
-function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
+function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string | null }) {
   const { presupuestos } = useDatos();
   const { ocupado, enviar, mensaje } = useEnvio();
   const [monto, setMonto] = useState("");
@@ -97,10 +97,10 @@ function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
       }, "Compra registrada.");
     }}>
       <div className="grid gap-3 @md:grid-cols-2">
-        <Campo etiqueta={`Cuánto costó, en ${moneda}`} type="number" min="0.01" step="0.01" required disabled={!!cobrado} value={cobrado ? String(cobrado.monto) : monto} onChange={(e) => setMonto(e.target.value)} />
+        <Campo etiqueta={`Cuánto costó, en ${moneda ?? "la moneda de la tarjeta"}`} type="number" min="0.01" step="0.01" required disabled={!!cobrado} value={cobrado ? String(cobrado.monto) : monto} onChange={(e) => setMonto(e.target.value)} />
         <Selector etiqueta="Categoría" disabled={!!cobrado} value={cobrado ? cobrado.categoria : categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
       </div>
-      {!cobrado ? <p className="text-sm text-(--tinta-2)">Se descontará de esta tarjeta: {tarjeta && describir(tarjeta)}.</p>
+      {!cobrado ? <p className="text-sm text-(--tinta-2)">{tarjeta ? `Se descontará de esta tarjeta: ${describir(tarjeta)}.` : "Se descontará de la tarjeta de su presupuesto, que ahora no se puede leer."}</p>
         : !mensaje && <Aviso tipo="atencion">{marcado ? "La compra ya está registrada, pero la lista no se ha actualizado." : "El gasto ya está registrado y solo falta marcar el artículo."}</Aviso>}
       {mensaje}<Boton ocupado={ocupado}>{marcado ? "Actualizar la lista" : "Registrar compra"}</Boton>
     </form>

@@ -2,7 +2,7 @@
 import { LIMITE_MOVIMIENTOS, type Cuenta, type Meta, type Presupuesto, type Tarea, type Tarjeta, type Tasa } from "./api.ts";
 import { avisosDatos } from "./avisos.ts";
 import {
-  CATEGORIAS, claveDia, dinero, mapaTasas, monedasSinTasa, nombreCategoria, normalizarMoneda, patrimonio, porCategoria, progresoMeta, resumen,
+  CATEGORIAS, claveDia, dinero, mapaTasas, monedaMeta, monedasSinTasa, monedaTarjeta, nombreCategoria, normalizarMoneda, patrimonio, porCategoria, progresoMeta, resumen,
   type Movimiento, type TipoMovimiento,
 } from "./finanzas.ts";
 import { planMeta, previsionMes, ritmoPresupuesto } from "./planes.ts";
@@ -22,7 +22,7 @@ const plano = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 const SINONIMOS: [RegExp, string][] = [
   [/\b(comidas?|supermercado|mercado|alimentos?)\b/, "food_groceries"], [/\b(alquiler|renta)\b/, "rent"], [/\b(ocio|salidas?|entretenimiento)\b/, "entertainment"],
   [/\b(transporte|gasolina|taxis?|guagua|omnibus)\b/, "transportation"], [/\b(luz|electricidad)\b/, "utilities_electricity"], [/\b(telefono|movil|celular)\b/, "utilities_phone"],
-  [/\binternet\b/, "utilities_internet"], [/\bdeudas?\b/, "debt_payment"], [/\b(salud|medicos?|farmacia|medicinas?)\b/, "health_care"], [/\bcompras\b/, "shopping"],
+  [/\binternet\b/, "utilities_internet"], [/\b(?:pagos? de (?:la |las |mi |mis )?)?deudas?\b/, "debt_payment"], [/\b(salud|medicos?|farmacia|medicinas?)\b/, "health_care"], [/\bcompras\b/, "shopping"],
   [/\b(nomina|salario|sueldo)\b/, "salary"], [/\binversion(es)?\b/, "investment"], [/\bbonos?\b/, "bonus"], [/\breembolsos?\b/, "refund"],
   [/\botros gastos\b/, "other_expense"], [/\botros ingresos\b/, "other_income"],
 ];
@@ -30,8 +30,23 @@ const SINONIMOS: [RegExp, string][] = [
 /** Palabras de tiempo que no se saben traducir a fechas: mejor decirlo que contestar con otro periodo. */
 const TIEMPO_RARO = /\b(anos?|trimestres?|semestres?|quincenas?|semanas|meses|dias?|fin de semana|desde|hasta|entre|hace|proxim[oa]s?|lunes|martes|miercoles|jueves|viernes|sabado|domingo|(19|20)\d\d|el \d+)\b/;
 
+/** Menciones de tiempo que ya son un periodo por sí solas: dos a la vez no se pueden contestar con una. */
+const PERIODOS = [/(?<!hasta )\bhoy\b/, /\banteayer\b/, /(?<!hasta )\bayer\b/, /\beste mes\b/, /\bmes (pasado|anterior)\b/, /\bultimo mes\b/, /\bultimos \d+ dias\b/, /\b(esta|ultima) semana\b/, /\bsemana (pasada|anterior)\b/];
+const UN_MES = `(?:${MESES.join("|")})`;
+
+/** «Este mes» y «el mes pasado» junto a otro mes se escriben por su nombre, para tratarlos igual que «noviembre y diciembre». */
+function conNombres(p: string, hoy: Date) {
+  const [este, pasado] = [MESES[hoy.getMonth()], MESES[(hoy.getMonth() + 11) % 12]];
+  const q = p.replace(/\b(?:(?:el|este) )?ano (?=(?:19|20)\d\d\b)/, "").replace(new RegExp(`\\beste mes de (?=${UN_MES}\\b)`), "")
+    .replace(/\beste y (del? |el )*(?=mes (pasado|anterior)\b)/, "este mes y el ")
+    .replace(/\beste mes y (del? |el )?(mes )?(pasado|anterior)\b/, `${este} y ${pasado}`)
+    .replace(/\bmes (pasado|anterior) y (de |en )?(este|el actual)\b( mes)?(?! (?:ano|semana)\b)/, `${pasado} y ${este}`);
+  return new RegExp(`\\b${UN_MES}\\b`).test(q) ? q.replace(/\beste mes\b/, este).replace(/\bmes (pasado|anterior)\b/, pasado) : q;
+}
+
 /** Intervalo pedido, en claves de día; sin mención, el mes en curso; `null` si no se entiende. */
-function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: string } | null {
+function periodo(pregunta: string, hoy: Date): { desde: string; hasta: string; nombre: string } | null {
+  const p = conNombres(pregunta, hoy);
   const [a, actual, d] = [hoy.getFullYear(), hoy.getMonth(), hoy.getDate()];
   const clave = (anio: number, m: number, dia: number) => claveDia(new Date(anio, m, dia));
   const dia = (resta: number) => clave(a, actual, d - resta);
@@ -39,8 +54,16 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
   const rango = p.match(new RegExp(`\\b(\\d+) (?:de )?al (\\d+) de (${MESES.join("|")})\\b`));
   const nombreMes = (m: number, anio: number) => MESES[m] + (anio === (m > actual ? a - 1 : a) ? "" : ` de ${anio}`);
   // Un límite abierto o el futuro no se saben contar.
-  if (/\b(antes|despues|partir|excepto|salvo|desde|hace|viene|manana|anoche|proxim[oa]s?)\b/.test(p) && !/\b(desde|de) \w+ hasta\b/.test(p)) return null;
+  if (/\b(antes|despues|partir|cada (?:\w+ )?(?:dias?|semanas?|quincenas?|mes|meses|trimestres?|anos?)|comparad[oa]s?|desde|hace|viene|manana|anoche|proxim[oa]s?)\b/.test(p) && !/\b(desde|de) \w+ hasta\b/.test(p)) return null;
   if (/\bhoy\b/.test(p) && /\bayer\b/.test(p)) return { desde: dia(1), hasta: dia(0), nombre: "entre ayer y hoy" };
+  const conMes = new RegExp(`\\b${UN_MES}\\b`).test(p);
+  if (PERIODOS.filter((r) => r.test(p)).length + (conMes ? 1 : 0) > 1) return null;
+  const conAnio = /\b(este|en el) ano\b|\bano (pasado|anterior)\b|\b(19|20)\d\d\b/.test(p);
+  if (PERIODOS.some((r) => r.test(p)) && (conAnio || /\by (del? |en )?(el |la )?(mes|semana|ano)\b/.test(p))) return null;
+  if (conAnio && /\b(ano( pasado| anterior)?|(19|20)\d\d) y (del? |en )?(el |la |este |esta )?(mes|semana|ano|pasad[oa]|anterior|(19|20)\d\d)\b/.test(p)) return null;
+  if (new RegExp(`\\b(este ano|en (?:19|20)\\d\\d) y (en |de )?${UN_MES}\\b`).test(p)) return null;
+  if (/\by (del? |en )?(est[ea]|el actual|la actual)\b(?! (mes|ano|semana)\b)/.test(p)) return null;
+  if (/\b(?:y|o|que) (el|la) (pasad[oa]|anterior)\b/.test(p) || new RegExp(`\\b\\d+ (y |e |o )?(el |del )?\\d+ de ${UN_MES}\\b`).test(p)) return null;
   if (/(?<!hasta )\bhoy\b/.test(p)) return uno(dia(0), "hoy");
   if (/\banteayer\b/.test(p)) { const x = new Date(a, actual, d - 2); return uno(dia(2), `el ${x.getDate()} de ${MESES[x.getMonth()]}`); }
   if (/(?<!hasta )\bayer\b/.test(p)) return uno(dia(1), "ayer");
@@ -48,10 +71,13 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
   const anios = new Set(p.match(/\b(?:19|20)\d\d\b/g));
   if (anios.size > 1) return null;
   const [escrito] = anios;
+  if ([escrito, /\bano (pasado|anterior)\b/.test(p), /\b(este|en el) ano\b/.test(p)].filter(Boolean).length > 1) return null;
   const anio = /\bano (pasado|anterior)\b/.test(p) ? a - 1 : /\b(este|en el) ano\b/.test(p) ? a : escrito ? Number(escrito) : null;
   const citados = [...p.matchAll(new RegExp(`\\b(?:(\\d+) de )?(${MESES.join("|")})\\b`, "g"))].map((x) => ({ dia: x[1] ? Number(x[1]) : null, mes: MESES.indexOf(x[2]), en: x.index, fin: x.index + x[0].length }));
-  const anioDe = (m: number) => anio ?? (m > actual ? a - 1 : a);
-  if (rango) {
+  // «El diciembre pasado», dicho en diciembre, es el del año anterior.
+  const elPasado = new RegExp(`\\b(${MESES[actual]} (pasado|anterior)|pasado ${MESES[actual]})\\b`).test(p);
+  const anioDe = (m: number) => anio ?? (m > actual || (m === actual && elPasado) ? a - 1 : a);
+  if (rango && citados.length === 1) {
     const mes = MESES.indexOf(rango[3]); const an = anioDe(mes); const [x, y] = [Number(rango[1]), Number(rango[2])];
     return x <= y ? { desde: clave(an, mes, x), hasta: clave(an, mes, y), nombre: `del ${x} al ${y} de ${nombreMes(mes, an)}` } : null;
   }
@@ -60,7 +86,8 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
     const [x, y] = citados;
     if (x.dia || y.dia) return null;
     const union = p.slice(x.fin, y.en).trim().replace(/^de \d{4} /, "");
-    if (/^y( (en|de|el|mes))*$/.test(union) && !/\bentre\b/.test(p)) {
+    // «Entre diciembre y noviembre», seguidos y al revés, son esos dos meses y no un año entero.
+    if (/^(y( (en|de|del|el|los|mes|tambien))*)?$/.test(union) && (!/\bentre\b/.test(p) || x.mes - y.mes === 1)) {
       // Dos meses sueltos: solo se suman si son seguidos, en el orden que se digan.
       const [antes, luego] = [x.mes, y.mes].map((mes) => ({ mes, an: anioDe(mes) })).sort((i, j) => i.an * 12 + i.mes - j.an * 12 - j.mes);
       if ((luego.an - antes.an) * 12 + luego.mes - antes.mes !== 1) return null;
@@ -95,7 +122,7 @@ function periodo(p: string, hoy: Date): { desde: string; hasta: string; nombre: 
   return { desde: clave(a, actual, 1), hasta: clave(a, actual + 1, 0), nombre: `este mes, ${MESES[actual]}` };
 }
 
-const COMUNES = new Set([...MESES, ..."el la los las un una mi mis lo que mas este esta estos hoy ayer anteayer total todo todos dinero gasto gastos ingreso ingresos mes meses semana ano dia dias ultimo ultimos ultima ultimas entre desde hasta y a en de del con por para media general categoria categorias favor cuanto he yo ya al se ahora poco mucho menos tanto cual es son hago fin durante solo casi".split(" ")]);
+const COMUNES = new Set([...MESES, ..."el la los las un una mi mis lo que mas este esta estos hoy ayer anteayer total todo todos dinero gasto gastos ingreso ingresos mes meses semana ano dia dias ultimo ultimos ultima ultimas entre desde hasta y a en de del con por para media general categoria categorias favor cuanto he yo ya al se ahora poco mucho menos tanto cual es son hago fin durante solo casi gracias dime como tambien porfa pasado pasada anterior cuando voy llevo saber quiero tengo ni cada cosa cosas si sabes puedes verdad gusta hola oye bueno vale perdona ver pague pagado pagando dimelo dices porfis entonces pues ejemplo incluyendo".split(" ")]);
 const relleno = (x: string) => COMUNES.has(x) || /^\d+$|mente$/.test(x);
 /** Lo que se nombra tras «gasté», «en», «de» o «con» y no es ni tiempo ni relleno. */
 function desconocido(p: string) {
@@ -106,18 +133,38 @@ function desconocido(p: string) {
 /** Lo que se pide junto a una categoría conocida: «comida y ropa». */
 function acompaniante(p: string, conocidas: RegExp[]) {
   const q = conocidas.reduce((t, r) => t.replace(new RegExp(r.source, "g"), "#"), p);
-  const art = "(?:(?:en|de|del|el|la|los|las|mi|mis) )*";
-  return [new RegExp(`# (?:y|e|o) ${art}([a-z0-9]+)`), new RegExp(`([a-z0-9]+) (?:y|e|o) ${art}#`)].map((r) => q.match(r)?.[1]).find((x) => x && !relleno(x));
+  const art = "(?:(?:en|de|del|el|la|los|las|mi|mis|tambien|ademas|recibos?|facturas?|pagos?|gastos?) )*";
+  return [`# (?:(?:y|e|o|ni|mas|,) )+${art}([a-z0-9]+)`, `([a-z0-9]+) (?:(?:y|e|o|ni|,) )+${art}#`].flatMap((r) => [...q.matchAll(new RegExp(r, "g"))].map((x) => x[1])).find((x) => !relleno(x));
+}
+
+const SIN = /\b(?:sin(?: contar| incluir)?|excluyendo|quitando|a excepcion de|excepto|salvo|(?:aparte|fuera) del?|que no (?:sean?|es|son)|menos(?= (?:el|la|los|las) #)|(?<!\b(?:gast[eo]|gasta[a-z]*|cuanto) )menos(?= #))\b/g;
+/** Separa lo que se pide de lo que se quiere dejar fuera: «gastos sin alquiler». */
+function exclusion(frase: string) {
+  const p = frase.replace(/\bsin (?:mas|dudas?|rodeos|querer|darme cuenta)\b/g, "").replace(/\s+/g, " ").trim();
+  // Las categorías se marcan solo para distinguir «menos el alquiler» de «en qué gasto menos».
+  const marcado = SINONIMOS.reduce((t, [r]) => t.replace(new RegExp(r.source, "g"), (x) => "#".repeat(x.length)), p);
+  const [c, ...otros] = marcado.matchAll(SIN);
+  if (!c) return { dentro: p, fuera: null };
+  if (otros.some((x) => !/(\b(y|e|ni)|,) $/.test(marcado.slice(0, x.index)))) return { dentro: p, fuera: "" };
+  // Lo excluido acaba donde se retoma la pregunta: «sin alquiler, cuánto gasté», «sin alquiler en comida».
+  const inicio = c.index + c[0].length;
+  const vuelve = /(?:#[^#]*?(?<!\b(?:y|e|o|ni) )\b|, )(cuanto|gast[a-z]*|en)\b|\b(?<!\b(?:y|e|o|ni) )(cuanto)\b/.exec(marcado.slice(inicio));
+  const fin = vuelve ? inicio + vuelve.index + vuelve[0].length - (vuelve[1] ?? vuelve[2]).length : p.length;
+  const fuera = otros.filter((x) => x.index < fin).reduceRight((t, x) => t.slice(0, x.index) + " ".repeat(x[0].length) + t.slice(x.index + x[0].length), p).slice(inicio, fin);
+  const limpio = (t: string) => t.replace(/\s+/g, " ").trim();
+  return { dentro: limpio(`${p.slice(0, c.index)} ${p.slice(fin)}`), fuera: limpio(fuera) };
 }
 
 const nombrado = <T>(lista: T[], nombre: (x: T) => string, p: string) =>
   lista.find((x) => { const n = plano(nombre(x)); return n.length > 2 && ` ${p} `.includes(` ${n} `); });
 
 export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respuesta {
-  const p = plano(pregunta).replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ").trim();
+  // Las comas solo cuentan para enumerar categorías; en el resto separan sin más.
+  const conComas = plano(pregunta).replace(/,\s/g, " , ").replace(/[^a-z0-9ñ, ]+/g, " ").replace(/\s+/g, " ").trim();
+  const sinComas = (s: string) => s.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  const p = sinComas(conComas);
   const hay = (r: RegExp) => r.test(p);
   const mapa = mapaTasas(d.tasas);
-  const monedaDe = (id?: number | null) => d.tarjetas.find((t) => t.id === id)?.account.type ?? "USD";
   const riqueza = patrimonio(d.cuentas, mapa);
 
   /** Lo que falta en los datos se dice en la propia respuesta. */
@@ -139,19 +186,29 @@ export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respu
     }, { sinTasa: riqueza.sinTasa });
 
   const movido = (tipo: TipoMovimiento): Respuesta => {
+    const sinPeriodo = { texto: "No entiendo ese periodo. Prueba con «ayer», «la semana pasada», «noviembre», «los últimos 15 días» o «este año»." };
+    const { dentro, fuera } = exclusion(conComas);
+    const quitadas = SINONIMOS.filter(([r, c]) => fuera !== null && r.test(fuera) && c in CATEGORIAS[tipo]);
+    const excluidas = quitadas.map(([, c]) => c);
+    if (fuera !== null && !excluidas.length) {
+      return fuera && (new RegExp(`\\b${UN_MES}\\b`).test(fuera) || TIEMPO_RARO.test(fuera) || PERIODOS.some((r) => r.test(fuera))) ? sinPeriodo
+        : { texto: "No entiendo qué quieres dejar fuera. Nombra una categoría, por ejemplo «gastos sin alquiler»." };
+    }
     const cuando = periodo(p, hoy);
-    if (!cuando) return { texto: "No entiendo ese periodo. Prueba con «ayer», «la semana pasada», «noviembre», «los últimos 15 días» o «este año»." };
+    if (!cuando) return sinPeriodo;
     const { desde, hasta, nombre } = cuando;
-    const conocidas = SINONIMOS.filter(([r, c]) => r.test(p) && c in CATEGORIAS[tipo]);
+    const conocidas = SINONIMOS.filter(([r, c]) => r.test(dentro) && c in CATEGORIAS[tipo]);
     const categorias = conocidas.map(([, c]) => c);
-    const raro = categorias.length ? acompaniante(p, conocidas.map(([r]) => r)) : desconocido(p);
-    const aviso = raro ? `No reconozco «${raro}» como categoría, así que ${categorias.length ? "no la incluyo" : "cuento todo"}. ` : "";
+    const raro = categorias.length ? acompaniante(dentro, conocidas.map(([r]) => r)) : desconocido(sinComas(dentro));
+    const rara = fuera && acompaniante(fuera, quitadas.map(([r]) => r));
+    const aviso = (rara ? `No reconozco «${rara}» como categoría, así que no la descuento. ` : "") + (!raro ? "" : `No reconozco «${raro}» como categoría, así que ${categorias.length ? "no la incluyo" : "cuento todo"}. `);
     const movs = d.movimientos.filter((m) => {
       const k = claveDia(m.createAt);
-      return m.transactionType === tipo && k >= desde && k <= hasta && (!categorias.length || categorias.includes(m.category));
+      return m.transactionType === tipo && k >= desde && k <= hasta && (!categorias.length || categorias.includes(m.category)) && !excluidas.includes(m.category);
     });
     const verbo = tipo === "withdraw" ? "gastado" : "ingresado";
-    const en = categorias.length ? ` en ${categorias.map(nombreCategoria).sort().join(" y ")}` : "";
+    const lista = (cs: string[]) => cs.map(nombreCategoria).sort().join(" y ");
+    const en = (categorias.length ? ` en ${lista(categorias)}` : "") + (excluidas.length ? ` sin contar ${lista(excluidas)}` : "");
     const extra = { desde, sinTasa: monedasSinTasa(movs, mapa) };
     if (movs.length === 0 && d.fallos.includes("los movimientos")) return con({ texto: "" });
     if (movs.length === 0) return con({ texto: `${aviso}No has ${verbo} nada${en} ${nombre}.` }, extra);
@@ -169,7 +226,7 @@ export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respu
     return con({
       texto: una ? "Así va esta meta:" : `Tienes ${d.metas.length} ${d.metas.length === 1 ? "meta" : "metas"}:`,
       filas: (una ? [una] : d.metas).map((m) => {
-        const moneda = m.account?.type ?? monedaDe(m.card?.id);
+        const moneda = monedaMeta(m, d.tarjetas, d.presupuestos);
         const g = progresoMeta(m); const plan = planMeta(m, hoy);
         const resto = g.porcentaje >= 100 ? "Cumplida."
           : !plan ? "Sin fecha: ponle una en Planes y te diré cuánto ahorrar al mes."
@@ -187,7 +244,8 @@ export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respu
     return con({
       texto: uno ? "Así va este presupuesto este mes:" : "Así van tus presupuestos este mes:",
       filas: (uno ? [uno] : d.presupuestos).map((x) => {
-        const moneda = monedaDe(x.card?.id); const g = ritmoPresupuesto(x, d.movimientos, hoy);
+        const moneda = monedaTarjeta(d.tarjetas, x.card?.id); const g = ritmoPresupuesto(x, d.movimientos, hoy);
+        if (moneda === null) return { nombre: x.name, valor: `Límite de ${dinero(x.presupuesto, moneda)}. No se puede leer su tarjeta, así que no sé lo gastado.` };
         const resto = g.queda < 0 ? `Te has pasado ${dinero(-g.queda, moneda)}.`
           : g.sePasara ? `A este ritmo llegarás a ${dinero(g.previsto, moneda)} y te pasarás.`
           : `Puedes gastar ${dinero(g.alDia, moneda)} al día.`;
@@ -209,12 +267,15 @@ export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respu
   const todo = (): Respuesta => {
     const mes = claveDia(hoy).slice(0, 7);
     const r = resumen(d.movimientos.filter((m) => claveDia(m.createAt).startsWith(mes)), mapa);
-    const pasados = d.presupuestos.filter((x) => ritmoPresupuesto(x, d.movimientos, hoy).queda < 0).length;
+    const legibles = d.presupuestos.filter((x) => monedaTarjeta(d.tarjetas, x.card?.id) !== null);
+    const ilegibles = d.presupuestos.length - legibles.length;
+    const pasados = legibles.filter((x) => ritmoPresupuesto(x, d.movimientos, hoy).queda < 0).length;
     const cumplidas = d.metas.filter((m) => progresoMeta(m).porcentaje >= 100).length;
     return con({
       texto: `Tienes ${dinero(riqueza.total)} en total. Este mes has ingresado ${dinero(r.ingresos)} y gastado ${dinero(r.gastos)}.`,
       filas: [
-        ...(d.presupuestos.length ? [{ nombre: "Presupuestos dentro del límite", valor: `${d.presupuestos.length - pasados} de ${d.presupuestos.length}` }] : []),
+        ...(legibles.length ? [{ nombre: "Presupuestos dentro del límite", valor: `${legibles.length - pasados} de ${legibles.length}${ilegibles ? `, y ${ilegibles} sin datos` : ""}` }]
+          : ilegibles ? [{ nombre: "Presupuestos sin datos", valor: String(ilegibles) }] : []),
         ...(d.metas.length ? [{ nombre: "Metas cumplidas", valor: `${cumplidas} de ${d.metas.length}` }] : []),
       ],
     }, { desde: `${mes}-01`, sinTasa: riqueza.sinTasa });
@@ -238,7 +299,7 @@ export function responder(pregunta: string, d: DatosAsistente, hoy: Date): Respu
   if (hay(/\bultim|recientes?\b/) && !hay(/\bultim\w* (\d+ )?(dias?|semanas?|mes(es)?|anos?)\b/) && hay(/movimiento|gasto|ingreso|compra/)) {
     return d.movimientos.length === 0 ? vacio("los movimientos", { texto: "Todavía no tienes movimientos." }) : con({
       texto: "Tus últimos movimientos:",
-      filas: d.movimientos.slice(0, 5).map((m) => ({ nombre: m.description || nombreCategoria(m.category), valor: `${m.transactionType === "deposit" ? "+" : "−"}${dinero(Number(m.amount), m.card?.account.type)}` })),
+      filas: d.movimientos.slice(0, 5).map((m) => ({ nombre: m.description || nombreCategoria(m.category), valor: `${m.transactionType === "deposit" ? "+" : "−"}${dinero(Number(m.amount), m.card?.account.type ?? null)}` })),
       ir: { ruta: `${R}/analyti`, texto: "Ver análisis" },
     });
   }

@@ -5,7 +5,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useDatos } from "@/components/panel/datos";
 import { AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
 import { api, type Tasa } from "@/lib/api";
-import { aUSD, dinero } from "@/lib/finanzas";
+import { convertir, dinero } from "@/lib/finanzas";
 
 const numero = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 4 });
 
@@ -19,15 +19,16 @@ export default function Tasas() {
   const [c, setC] = useState({ monto: "100", de: "EUR", a: "USD" });
   const monedas = Object.keys(mapa);
   const de = c.de in mapa ? c.de : "USD";
-  const resultado = (aUSD(c.monto, de, mapa) ?? 0) / (mapa[c.a] ?? 1);
+  const a = c.a in mapa ? c.a : "USD";
+  const resultado = convertir(c.monto, de, a, mapa);
 
   return (
     <>
-      <Banda titulo="Tasas de cambio" etiqueta={`${dinero(Number(c.monto) || 0, de)} son`} cifra={dinero(resultado, c.a)}>
+      <Banda titulo="Tasas de cambio" etiqueta={`${dinero(Number(c.monto) || 0, de)} son`} cifra={resultado === null ? "Sin tasa" : dinero(resultado, a)}>
         <div className="mt-5 grid max-w-xl gap-3 rounded-2xl bg-white p-4 text-(--tinta) @md:grid-cols-3">
           <Campo etiqueta="Importe" type="number" min="0" step="any" value={c.monto} onChange={(e) => setC({ ...c, monto: e.target.value })} />
           <Selector etiqueta="De" value={de} onChange={(e) => setC({ ...c, de: e.target.value })} opciones={monedas.map((m) => [m, m])} />
-          <Selector etiqueta="A" value={c.a} onChange={(e) => setC({ ...c, a: e.target.value })} opciones={monedas.map((m) => [m, m])} />
+          <Selector etiqueta="A" value={a} onChange={(e) => setC({ ...c, a: e.target.value })} opciones={monedas.map((m) => [m, m])} />
         </div>
       </Banda>
       <AvisosDatos />

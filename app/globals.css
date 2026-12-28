@@ -3,6 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 /* Móvil apaisado: sobra ancho y falta alto. */
+@custom-variant corto (@media (max-height: 40rem));
 @custom-variant bajo (@media (max-height: 30rem));
 
 @theme inline {

@@ -36,3 +36,17 @@ test("las gráficas no se animan si se pide menos movimiento", () => {
   const texto = readFileSync(new URL("../components/panel/graficas.tsx", import.meta.url), "utf8");
   assert.equal(texto.match(/<(Area|Bar|Line) /g)?.length, texto.match(/isAnimationActive=\{!quieta\}/g)?.length);
 });
+
+test("el menú no baja de 44 px de alto en ninguna pantalla", () => {
+  const marco = readFileSync(new URL("../components/panel/marco.tsx", import.meta.url), "utf8");
+  const altos = [...marco.matchAll(/(?:min|max)-h-(\d+)/g)].map((m) => Number(m[1]));
+  assert.ok(altos.length > 0);
+  assert.deepEqual(altos.filter((h) => h > 0 && h < 11), []);
+  // Con poca altura, siete botones de 44 px solo caben en dos columnas o, en el menú ancho, sin separación.
+  for (const c of ["sm:max-lg:corto:grid-cols-2", "lg:corto:gap-0"]) assert.ok(marco.includes(c), c);
+});
+
+test("ninguna pantalla supone dólares ni una tasa de 1 cuando falta el dato", () => {
+  for (const f of ["../components/panel/datos.tsx", "../app/router/dashboard/exchangerate/page.tsx", "../lib/asistente.ts"])
+    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /\?\? (?:"USD"|1\b)/, f);
+});
