@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useDatos } from "@/components/panel/datos";
 import { Aviso, AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
 import { api, crearMovimiento, leer, type Tarea } from "@/lib/api";
-import { leerRegistro, pagarCompra } from "@/lib/compra";
+import { leerRegistro, olvidarComprados, pagarCompra } from "@/lib/compra";
 import { CATEGORIAS, dinero } from "@/lib/finanzas";
 
 export default function Compras() {
@@ -18,6 +18,7 @@ export default function Compras() {
   const [borrar, setBorrar] = useState<Tarea | null>(null);
   const pendientes = tareas.filter((t) => !t.isCompleted);
   const hechas = tareas.filter((t) => t.isCompleted);
+  useEffect(() => { olvidarComprados(almacen(), tareas.filter((t) => t.isCompleted).map((t) => t.id)); }, [tareas]);
   const moneda = (t: Tarea) => monedaDe(presupuestos.find((p) => p.id === t.presupuesto?.id)?.card?.id);
 
   return (
@@ -75,8 +76,8 @@ function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState("food_groceries");
   // El registro guardado sobrevive a cerrar el formulario o recargar: lo ya cobrado no se cobra otra vez.
-  const [registro, setRegistro] = useState(() => leerRegistro(almacen(), tarea.id));
-  const cobrado = registro?.estado === "cobrado" ? registro : null;
+  const [cobrado, setCobrado] = useState(() => leerRegistro(almacen(), tarea.id));
+  const marcado = cobrado?.estado === "marcado";
   const tarjeta = presupuestos.find((p) => p.id === tarea.presupuesto?.id)?.card;
   const cardId = tarjeta?.id ?? cobrado?.cardId;
   if (cardId === undefined) return <p className="mt-3 text-sm">Este artículo no tiene un presupuesto con tarjeta, así que no se puede registrar el pago.</p>;
@@ -90,7 +91,7 @@ function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
             marcarArticulo: (id, spentAmount) => api("PATCH", `/taskt/${id}`, { isCompleted: true, spentAmount }),
           }, { id: tarea.id, titulo: tarea.title, cardId, monto: Number(monto), categoria });
         } finally {
-          setRegistro(leerRegistro(almacen(), tarea.id));
+          setCobrado(leerRegistro(almacen(), tarea.id));
         }
       }, "Compra registrada.");
     }}>
@@ -99,8 +100,8 @@ function Pagar({ tarea, moneda }: { tarea: Tarea; moneda: string }) {
         <Selector etiqueta="Categoría" disabled={!!cobrado} value={cobrado ? cobrado.categoria : categoria} onChange={(e) => setCategoria(e.target.value)} opciones={Object.entries(CATEGORIAS.withdraw)} />
       </div>
       {!cobrado ? <p className="text-sm text-(--tinta-2)">Se descontará de la tarjeta terminada en {tarjeta?.number.slice(-4)}.</p>
-        : !mensaje && <Aviso tipo="atencion">El gasto ya está registrado y solo falta marcar el artículo.</Aviso>}
-      {mensaje}<Boton ocupado={ocupado}>Registrar compra</Boton>
+        : !mensaje && <Aviso tipo="atencion">{marcado ? "La compra ya está registrada, pero la lista no se ha actualizado." : "El gasto ya está registrado y solo falta marcar el artículo."}</Aviso>}
+      {mensaje}<Boton ocupado={ocupado}>{marcado ? "Actualizar la lista" : "Registrar compra"}</Boton>
     </form>
   );
 }
