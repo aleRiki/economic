@@ -16,12 +16,12 @@ function Usuario() {
   };
   return (
     <div className="flex items-center gap-3">
-      <span className="hidden size-10 place-items-center rounded-full bg-(--tinte) font-semibold text-white md:grid" aria-hidden>{perfil?.name.charAt(0).toUpperCase()}</span>
-      <div className="hidden min-w-0 flex-1 text-sm md:block">
+      <span className="hidden size-10 place-items-center rounded-full bg-(--tinte) font-semibold text-white lg:grid" aria-hidden>{perfil?.name.charAt(0).toUpperCase()}</span>
+      <div className="hidden min-w-0 flex-1 text-sm lg:block">
         <p className="truncate font-semibold">{perfil?.name}</p>
-        <p className="truncate text-(--tinta-2)">{perfil?.email}</p>
+        <p className="text-xs wrap-anywhere text-(--tinta-2)">{perfil?.email}</p>
       </div>
-      <button onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión" className="grid size-10 place-items-center rounded-xl hover:bg-(--lavado-2)"><LogOut size={18} /></button>
+      <button onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión" className="grid size-11 place-items-center rounded-xl hover:bg-(--lavado-2)"><LogOut size={18} /></button>
     </div>
   );
 }
@@ -43,26 +43,30 @@ export function Marco({ children }: { children: React.ReactNode }) {
   return (
     <ProveedorDatos>
       <MotionConfig reducedMotion="user">
-        <div className="panel flex h-dvh flex-col md:flex-row" style={{ "--tinte": SECCIONES[actual].tinte } as React.CSSProperties}>
-          <aside className="flex shrink-0 flex-col gap-3 p-3 md:w-60 md:gap-8 md:p-5">
-            <div className="flex items-center justify-between">
-              <Link href="/router/dashboard" className="px-2 font-titulo text-xl font-bold md:text-2xl">FinanceHom</Link>
-              <div className="md:hidden"><Usuario /></div>
+        <div className="panel flex h-dvh flex-col sm:flex-row" style={{ "--tinte": SECCIONES[actual].tinte } as React.CSSProperties}>
+          {/* Barra inferior en móvil, estrecha con iconos en tableta y móvil apaisado, completa desde lg.
+              Con `contents` la cabecera y el menú se colocan arriba y abajo del contenido. */}
+          <aside className="contents sm:flex sm:w-22 sm:shrink-0 sm:flex-col sm:gap-4 sm:p-2 sm:py-4 sm:max-lg:bajo:gap-1 sm:max-lg:bajo:py-1 lg:w-60 lg:gap-8 lg:p-5">
+            <div className="flex items-center justify-between py-1 pr-2 pl-3 sm:p-0 sm:max-lg:justify-center sm:max-lg:bajo:hidden">
+              <Link href="/router/dashboard" aria-label="FinanceHom" className="flex min-h-11 items-center px-2 font-titulo text-xl font-bold lg:text-2xl">
+                <span className="sm:max-lg:hidden">FinanceHom</span><span className="hidden sm:max-lg:block">FH</span>
+              </Link>
+              <div className="sm:hidden"><Usuario /></div>
             </div>
-            <nav aria-label="Secciones" className="no-scrollbar flex gap-1 overflow-x-auto md:flex-1 md:flex-col">
+            <nav aria-label="Secciones" className="no-scrollbar order-last grid shrink-0 grid-cols-7 border-t border-(--linea) bg-white p-1 sm:order-none sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:gap-1 sm:overflow-y-auto sm:border-0 sm:bg-transparent sm:p-0">
               {SECCIONES.map(({ ruta: r, nombre, icono: Icono }, i) => (
                 <Link key={r} href={r} ref={i === actual ? enlace : undefined} aria-current={i === actual ? "page" : undefined}
-                  className={`relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-colors ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
+                  className={`relative flex min-h-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors sm:min-h-14 sm:text-xs sm:max-lg:bajo:min-h-10 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
                   {i === actual && <motion.span layoutId="seccion" className="absolute inset-0 rounded-xl bg-(--tinte)" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-                  <Icono size={18} className={`relative ${i === actual ? "text-(--sol)" : ""}`} /><span className="relative">{nombre}</span>
+                  <Icono size={18} className={`relative ${i === actual ? "text-(--sol)" : ""}`} /><span className="relative sm:max-lg:bajo:sr-only">{nombre}</span>
                 </Link>
               ))}
             </nav>
-            <div className="hidden md:block"><Usuario /></div>
+            <div className="hidden sm:block sm:max-lg:mx-auto"><Usuario /></div>
           </aside>
-          <main ref={principal} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 pt-0 md:p-5 md:pl-0">
+          <main ref={principal} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 pt-0 sm:pt-3 sm:pl-0 lg:p-5 lg:pl-0">
             <motion.div key={ruta} initial={{ opacity: 0, x: 40 * sentido }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.3, 0.7, 0.2, 1] }}
-              className="mx-auto max-w-6xl space-y-4 pb-10">
+              className="@container mx-auto max-w-[100rem] space-y-4 pb-6">
               {children}
             </motion.div>
           </main>

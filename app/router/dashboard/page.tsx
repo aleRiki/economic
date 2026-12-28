@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useDatos } from "@/components/panel/datos";
-import { AvisosDatos, Banda, Esqueleto, estiloBoton, Medidor, Panel, Vacio } from "@/components/panel/ui";
+import { AvisosDatos, Banda, Esqueleto, estiloBoton, estiloEnlace, Medidor, Panel, Vacio } from "@/components/panel/ui";
 import { GraficaPatrimonio, RepartoMonedas } from "@/components/panel/graficas";
 import { ListaMovimientos } from "@/components/panel/movimientos";
 import { claveDia, dinero, evolucionPatrimonio, gastoPresupuesto, patrimonio, progresoMeta, resumen } from "@/lib/finanzas";
@@ -24,14 +24,14 @@ export default function Inicio() {
       </Banda>
       <AvisosDatos sinTasa={p.sinTasa} />
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Panel className="lg:col-span-3" titulo={`Este mes, ${hoy.toLocaleDateString("es-ES", { month: "long" })}`}
+      <div className="grid gap-4 @[45rem]:grid-cols-5">
+        <Panel className="@[45rem]:col-span-3" titulo={`Este mes, ${hoy.toLocaleDateString("es-ES", { month: "long" })}`}
           accion={<Link href="/router/dashboard/accounts/income" className={estiloBoton.lleno}>Registrar movimiento</Link>}>
           {cargando ? <Esqueleto /> : (
             <div className="space-y-5">
               {([["Ingresos", r.ingresos, "var(--ingresos)"], ["Gastos", r.gastos, "var(--gastos)"]] as const).map(([n, v, c]) => (
                 <div key={n}>
-                  <div className="flex items-baseline justify-between"><span>{n}</span><span className="text-xl font-semibold">{dinero(v)}</span></div>
+                  <div className="flex flex-wrap items-baseline justify-between"><span>{n}</span><span className="text-xl font-semibold">{dinero(v)}</span></div>
                   <div className="medidor mt-1.5 h-3"><span className="block h-full rounded-r" style={{ width: `${(v / tope) * 100}%`, background: c }} /></div>
                 </div>
               ))}
@@ -41,27 +41,27 @@ export default function Inicio() {
             </div>
           )}
         </Panel>
-        <Panel className="lg:col-span-2" titulo="Reparto por moneda">
+        <Panel className="@[45rem]:col-span-2" titulo="Reparto por moneda">
           {cargando ? <Esqueleto /> : p.porMoneda.length ? <RepartoMonedas datos={p.porMoneda} />
             : <Vacio titulo="Aún no hay cuentas"><Link className="underline" href="/router/dashboard/sumbank">Crea la primera en Bancos</Link></Vacio>}
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Panel className="lg:col-span-3" titulo="Últimos movimientos" accion={<Link href="/router/dashboard/analyti" className="text-sm font-medium underline">Ver análisis</Link>}>
+      <div className="grid gap-4 @[45rem]:grid-cols-5">
+        <Panel className="@[45rem]:col-span-3" titulo="Últimos movimientos" accion={<Link href="/router/dashboard/analyti" className={estiloEnlace}>Ver análisis</Link>}>
           {cargando ? <Esqueleto /> : <ListaMovimientos movimientos={movimientos.slice(0, 6)} />}
         </Panel>
-        <Panel className="lg:col-span-2" titulo="Planes" accion={<Link href="/router/dashboard/planes" className="text-sm font-medium underline">Ver planes</Link>}>
+        <Panel className="@[45rem]:col-span-2" titulo="Planes" accion={<Link href="/router/dashboard/planes" className={estiloEnlace}>Ver planes</Link>}>
           {cargando ? <Esqueleto /> : presupuestos.length + metas.length === 0 ? <Vacio titulo="Sin presupuestos ni metas">Créalos en Planes para seguirlos aquí.</Vacio> : (
             <ul className="space-y-5">
               {presupuestos.slice(0, 3).map((x) => {
                 const g = gastoPresupuesto(x, movimientos, hoy); const mon = monedaDe(x.card?.id);
-                return <li key={"p" + x.id}><p className="mb-1.5 flex justify-between gap-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.gastado, mon)} de {dinero(x.presupuesto, mon)}</span></p>
+                return <li key={"p" + x.id}><p className="mb-1.5 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.gastado, mon)} de {dinero(x.presupuesto, mon)}</span></p>
                   <Medidor nombre={`Gastado de ${x.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "var(--gastos)" : "var(--tinte)"} /></li>;
               })}
               {metas.slice(0, 3).map((x) => {
                 const g = progresoMeta(x); const mon = x.account?.type ?? monedaDe(x.card?.id);
-                return <li key={"m" + x.id}><p className="mb-1.5 flex justify-between gap-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.logrado, mon)} de {dinero(g.objetivo, mon)}</span></p>
+                return <li key={"m" + x.id}><p className="mb-1.5 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.logrado, mon)} de {dinero(g.objetivo, mon)}</span></p>
                   <Medidor nombre={`Progreso de ${x.name}`} porcentaje={g.porcentaje} color="var(--ingresos)" /></li>;
               })}
             </ul>

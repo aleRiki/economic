@@ -33,9 +33,9 @@ export default function Analisis() {
       <Banda titulo="Análisis" etiqueta={r.neto >= 0 ? "Te ha quedado en el periodo" : "Has gastado de más en el periodo"} cifra={dinero(Math.abs(r.neto))}
         nota={`${dinero(r.ingresos)} de ingresos y ${dinero(r.gastos)} de gastos, convertidos a dólares.`} />
       <AvisosDatos sinTasa={sinTasa} />
-      <div role="group" aria-label="Periodo" className="inline-flex rounded-xl bg-white p-1">
+      <div role="group" aria-label="Periodo" className="flex w-full rounded-xl bg-white p-1 sm:w-fit">
         {PERIODOS.map(([v, n]) => (
-          <button key={v} onClick={() => setDias(v)} aria-pressed={dias === v} className={`relative rounded-lg px-4 py-2 text-sm font-medium ${dias === v ? "text-white" : ""}`}>
+          <button key={v} onClick={() => setDias(v)} aria-pressed={dias === v} className={`relative min-h-11 flex-1 rounded-lg px-2 text-sm whitespace-nowrap sm:px-5 font-medium ${dias === v ? "text-white" : ""}`}>
             {dias === v && <motion.span layoutId="periodo" className="absolute inset-0 rounded-lg bg-(--tinte)" transition={{ duration: 0.25 }} />}
             <span className="relative">{n}</span>
           </button>
@@ -44,13 +44,22 @@ export default function Analisis() {
       <Panel titulo="Ingresos y gastos" nota={semanal ? "Por semana, en dólares" : "Por día, en dólares"}>
         {cargando ? <Esqueleto alto="h-72" /> : movs.length ? <GraficaFlujo datos={puntos} semanal={semanal} /> : <Vacio titulo="Sin movimientos en este periodo">Elige un periodo más largo.</Vacio>}
       </Panel>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 @[45rem]:grid-cols-2">
         <Panel titulo="En qué se va el dinero">{cargando ? <Esqueleto /> : gastos.length ? <BarrasCategoria key={dias} datos={gastos} color="var(--gastos)" /> : <Vacio titulo="Sin gastos en este periodo" />}</Panel>
         <Panel titulo="De dónde viene">{cargando ? <Esqueleto /> : ingresos.length ? <BarrasCategoria key={dias} datos={ingresos} color="var(--ingresos)" /> : <Vacio titulo="Sin ingresos en este periodo" />}</Panel>
       </div>
       <Panel titulo="Actividad por moneda" nota="Importes en su moneda original, sin convertir">
-        {cargando ? <Esqueleto /> : <div className="overflow-x-auto"><TablaSimple cabeceras={["Moneda", "Movimientos", "Ingresos", "Gastos"]}
-          filas={porMoneda(movs).map((m) => [m.moneda, m.movimientos, dinero(m.ingresos, m.moneda), dinero(m.gastos, m.moneda)])} /></div>}
+        {cargando ? <Esqueleto /> : <>
+          {/* La tabla no cabe en un móvil: ahí cada moneda es un bloque. */}
+          <ul className="divide-y divide-(--linea) text-sm @md:hidden">{porMoneda(movs).map((m) => (
+            <li key={m.moneda} className="py-3">
+              <p className="flex justify-between gap-3"><span className="font-semibold">{m.moneda}</span><span className="text-(--tinta-2)">{m.movimientos} {m.movimientos === 1 ? "movimiento" : "movimientos"}</span></p>
+              <p className="mt-1 flex justify-between gap-3"><span>Ingresos</span><span className="tabular-nums">{dinero(m.ingresos, m.moneda)}</span></p>
+              <p className="flex justify-between gap-3"><span>Gastos</span><span className="tabular-nums">{dinero(m.gastos, m.moneda)}</span></p>
+            </li>))}</ul>
+          <div className="hidden @md:block"><TablaSimple cabeceras={["Moneda", "Movimientos", "Ingresos", "Gastos"]}
+            filas={porMoneda(movs).map((m) => [m.moneda, m.movimientos, dinero(m.ingresos, m.moneda), dinero(m.gastos, m.moneda)])} /></div>
+        </>}
       </Panel>
       <Panel titulo="Movimientos del periodo">{cargando ? <Esqueleto /> : <ListaMovimientos movimientos={movs} />}</Panel>
     </>

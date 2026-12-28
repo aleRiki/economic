@@ -103,7 +103,7 @@ export default function PricingPlans() {
 
   return (
     <section className="py-16 bg-white">
-      <div className="max-w-6xl mx-auto px-6 text-center">
+      <div className="max-w-6xl mx-auto px-5 text-center">
         <h2 className="text-3xl font-bold text-gray-900 mb-2">
           Planes y <span className="text-[#002a8f]">Precios</span>
         </h2>
@@ -115,7 +115,7 @@ export default function PricingPlans() {
           <div className="flex gap-2 p-1 bg-gray-100 rounded-lg">
             <button
               onClick={() => setIsMonthly(true)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              className={`min-h-11 px-4 py-2 rounded-md text-sm font-medium transition-all ${
                 isMonthly
                   ? "bg-[#002a8f] text-white"
                   : "text-gray-600 hover:text-gray-900"
@@ -126,7 +126,7 @@ export default function PricingPlans() {
             </button>
             <button
               onClick={() => setIsMonthly(false)}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition-all relative ${
+              className={`min-h-11 px-4 py-2 rounded-md text-sm font-medium transition-all relative ${
                 !isMonthly
                   ? "bg-[#002a8f] text-white"
                   : "text-gray-600 hover:text-gray-900"
@@ -143,7 +143,7 @@ export default function PricingPlans() {
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((plan) => {
             const price = isMonthly ? plan.priceMonthly : plan.priceAnnual;
             const isFree = price === 0;
@@ -197,7 +197,7 @@ export default function PricingPlans() {
                     )
                   }
                   disabled={isFree || loading === plan.sku}
-                  className={`mt-4 w-full py-2 rounded-lg font-semibold text-sm transition-all ${
+                  className={`mt-4 min-h-11 w-full py-2 rounded-lg font-semibold text-sm transition-all ${
                     isFree
                       ? "bg-gray-200 text-gray-400 cursor-not-allowed"
                       : plan.highlight
