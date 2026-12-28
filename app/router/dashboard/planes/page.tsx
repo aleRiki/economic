@@ -15,7 +15,7 @@ export default function Planes() {
     <>
       <Banda titulo="Planes" etiqueta="Presupuestos dentro de su límite este mes" cifra={presupuestos.length ? `${presupuestos.length - pasados} de ${presupuestos.length}` : "Ninguno todavía"} />
       <AvisosDatos />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 @[45rem]:grid-cols-2">
         <Panel titulo="Presupuestos" nota="Lo gastado este mes con la tarjeta de cada presupuesto">
           {cargando ? <Esqueleto /> : presupuestos.length === 0 ? <Vacio titulo="Sin presupuestos">Crea uno más abajo para poner límite a tus gastos.</Vacio> : (
             <ul className="space-y-6">{presupuestos.map((p) => {

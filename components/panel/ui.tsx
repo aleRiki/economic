@@ -13,19 +13,19 @@ export function Banda({ titulo, etiqueta, cifra, nota, children }: {
 }) {
   const { actualizado, actualizando, recargar, cargando } = useDatos();
   return (
-    <header className="banda rounded-[1.75rem] bg-(--tinte) p-6 text-white md:p-8">
+    <header className="banda @container rounded-[1.75rem] bg-(--tinte) p-5 text-white sm:p-6 bajo:p-4 lg:p-8">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="font-titulo text-2xl font-semibold">{titulo}</h1>
-        <button onClick={recargar} disabled={actualizando} className="flex shrink-0 items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25">
+        <button onClick={recargar} disabled={actualizando} className="flex shrink-0 items-center gap-2 min-h-11 rounded-full bg-white/15 px-4 text-sm hover:bg-white/25">
           <RefreshCw size={14} className={cn(actualizando && "motion-safe:animate-spin")} />
           <span aria-live="polite">{actualizado ? `Actualizado a las ${actualizado.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}` : "Cargando"}</span>
         </button>
       </div>
       {etiqueta && (
-        <div className="mt-6">
+        <div className="mt-6 bajo:mt-3">
           <p className="text-white/85">{etiqueta}</p>
           {cargando ? <div className="mt-2 h-12 w-64 max-w-full rounded-lg bg-white/20 motion-safe:animate-pulse" />
-            : <p className="mt-1 text-4xl font-semibold tracking-tight md:text-6xl">{cifra}</p>}
+            : <p className="mt-1 text-[clamp(1.75rem,12cqi,3.75rem)] leading-tight font-semibold tracking-tight bajo:text-3xl">{cifra}</p>}
           {!cargando && nota && <div className="mt-2 max-w-prose text-sm text-white/90">{nota}</div>}
         </div>
       )}
@@ -38,9 +38,9 @@ export function Panel({ titulo, nota, accion, className, children }: {
   titulo: string; nota?: React.ReactNode; accion?: React.ReactNode; className?: string; children: React.ReactNode;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-2xl bg-white p-5 md:p-6", className)}>
+    <section className={cn("@container min-w-0 rounded-2xl bg-white p-4 sm:p-5 lg:p-6", className)}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-titulo text-lg font-semibold">{titulo}</h2>
           {nota && <p className="mt-0.5 text-sm text-(--tinta-2)">{nota}</p>}
         </div>
@@ -60,12 +60,15 @@ export function Boton({ ocupado, variante = "lleno", className, children, ...p }
     </button>
   );
 }
-const base = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:opacity-60 ";
+const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:opacity-60 ";
 export const estiloBoton = {
   lleno: base + "bg-(--tinte) text-white hover:brightness-110",
   suave: base + "bg-(--lavado-2) text-(--tinta) hover:bg-(--lavado)",
   peligro: base + "bg-[#c8102e] text-white hover:brightness-110",
 };
+
+/** Enlace de texto con altura suficiente para tocarlo. */
+export const estiloEnlace = "-my-2 inline-flex min-h-11 items-center text-sm font-medium underline";
 
 const control = "mt-1 block h-11 w-full min-w-0 rounded-xl border border-[#8b95ab] bg-white px-3 text-base text-(--tinta)";
 export function Campo({ etiqueta, ayuda, ...p }: React.InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; ayuda?: string }) {

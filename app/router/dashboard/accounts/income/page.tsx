@@ -35,7 +35,7 @@ export default function NuevoMovimiento() {
               </div>
             </fieldset>
             <Selector etiqueta="Tarjeta" required value={f.tarjeta} onChange={poner("tarjeta")} opciones={[["", "Elige una tarjeta"], ...tarjetas.map((t): [number, string] => [t.id, `${t.account.name}, termina en ${t.number.slice(-4)} (${dinero(Number(t.balance), t.account.type)})`])]} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @md:grid-cols-2">
               <Campo etiqueta={elegida ? `Importe en ${elegida.account.type}` : "Importe"} type="number" min="0.01" step="0.01" inputMode="decimal" required value={f.monto} onChange={poner("monto")} />
               <Selector etiqueta="Categoría" required value={f.categoria} onChange={poner("categoria")} opciones={[["", "Elige una categoría"], ...Object.entries(CATEGORIAS[tipo])]} />
             </div>

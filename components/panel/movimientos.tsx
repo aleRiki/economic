@@ -13,10 +13,10 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
           <li key={m.id} className="flex items-center gap-3 py-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-full text-(--tinta)" style={{ background: `color-mix(in oklab, var(${entra ? "--ingresos" : "--gastos"}) 22%, white)` }}><Icono size={16} /></span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{m.description || nombreCategoria(m.category)}</p>
-              <p className="truncate text-sm text-(--tinta-2)">{nombreCategoria(m.category)}, {m.card?.account.name ?? "sin cuenta"}</p>
+              <p className="font-medium">{m.description || nombreCategoria(m.category)}</p>
+              <p className="text-sm text-(--tinta-2)">{nombreCategoria(m.category)}, {m.card?.account.name ?? "sin cuenta"}</p>
             </div>
-            <div className="text-right">
+            <div className="shrink-0 text-right">
               <p className="font-semibold tabular-nums">{entra ? "+" : "−"}{dinero(Number(m.amount), m.card?.account.type)}</p>
               <p className="text-sm text-(--tinta-2)">{new Date(m.createAt).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</p>
             </div>

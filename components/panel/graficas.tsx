@@ -26,7 +26,7 @@ function Globo({ active, label, payload, colores, prefijo = "" }: Punto & { colo
 /** Va sobre la franja de color: una sola serie en blanco. */
 export function GraficaPatrimonio({ datos }: { datos: { clave: string; saldo: number }[] }) {
   return (
-    <div className="mt-6 h-44" role="img" aria-label={`Evolución del patrimonio: de ${dinero(datos[0].saldo)} a ${dinero(datos[datos.length - 1].saldo)}`}>
+    <div className="mt-6 h-44 bajo:mt-3 bajo:h-36 2xl:h-64" role="img" aria-label={`Evolución del patrimonio: de ${dinero(datos[0].saldo)} a ${dinero(datos[datos.length - 1].saldo)}`}>
       <ResponsiveContainer>
         <AreaChart data={datos} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="#ffffff33" />
@@ -52,7 +52,7 @@ export function GraficaFlujo({ datos, semanal }: { datos: PuntoSerie[]; semanal:
   return (
     <>
       <Leyenda elementos={[["Ingresos", "var(--ingresos)"], ["Gastos", "var(--gastos)"]]} />
-      <div className="mt-3 h-72">
+      <div className="mt-3 h-72 bajo:h-56 2xl:h-96">
         <ResponsiveContainer>
           <BarChart data={datos} barGap={2} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="#e7e9f0" />
@@ -73,7 +73,7 @@ export function GraficaFlujo({ datos, semanal }: { datos: PuntoSerie[]; semanal:
 function Tabla({ resumen, cabeceras, filas }: { resumen: string; cabeceras: string[]; filas: string[][] }) {
   return (
     <details className="mt-3 text-sm">
-      <summary className="cursor-pointer text-(--tinta-2)">{resumen}</summary>
+      <summary className="cursor-pointer py-3 text-(--tinta-2)">{resumen}</summary>
       <div className="mt-2 max-h-72 overflow-auto"><TablaSimple cabeceras={cabeceras} filas={filas} /></div>
     </details>
   );
@@ -84,11 +84,11 @@ export function TablaSimple({ cabeceras, filas }: { cabeceras: string[]; filas: 
   return (
     <table className="w-full text-sm">
       <thead><tr className="border-b border-(--linea) text-(--tinta-2)">
-        {cabeceras.map((c, i) => <th key={c} scope="col" className={`py-2 font-medium ${i ? "pl-4 text-right" : "text-left"}`}>{c}</th>)}
+        {cabeceras.map((c, i) => <th key={c} scope="col" className={`py-2 font-medium ${i ? "pl-3 text-right @md:pl-4" : "text-left"}`}>{c}</th>)}
       </tr></thead>
       <tbody>{filas.map((f, i) => (
         <tr key={i} className="border-b border-(--linea) last:border-0">
-          {f.map((v, j) => <td key={j} className={`py-2.5 ${j ? "pl-4 text-right tabular-nums" : ""}`}>{v}</td>)}
+          {f.map((v, j) => <td key={j} className={`py-2.5 ${j ? "pl-3 text-right whitespace-nowrap tabular-nums @md:pl-4" : ""}`}>{v}</td>)}
         </tr>
       ))}</tbody>
     </table>
@@ -103,9 +103,9 @@ export function BarrasCategoria({ datos, color }: { datos: { categoria: string; 
     <ul className="space-y-3">
       {datos.map((d) => (
         <li key={d.categoria}>
-          <div className="flex justify-between gap-3 text-sm">
+          <div className="flex flex-wrap justify-between gap-x-3 text-sm">
             <span>{d.nombre}</span>
-            <span className="tabular-nums"><span className="mr-3 text-(--tinta-2)">{Math.round((d.usd / total) * 100)} %</span><span className="font-medium">{dinero(d.usd)}</span></span>
+            <span className="ml-auto whitespace-nowrap tabular-nums"><span className="mr-3 text-(--tinta-2)">{Math.round((d.usd / total) * 100)} %</span><span className="font-medium">{dinero(d.usd)}</span></span>
           </div>
           <div className="medidor mt-1 h-3"><span className="block h-full rounded-r" style={{ width: `${(d.usd / max) * 100}%`, background: color }} /></div>
         </li>
