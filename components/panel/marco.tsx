@@ -47,19 +47,19 @@ export function Marco({ children }: { children: React.ReactNode }) {
         <div className="panel flex h-dvh flex-col sm:flex-row" style={{ "--tinte": SECCIONES[actual].tinte } as React.CSSProperties}>
           {/* Barra inferior en móvil, estrecha con iconos en tableta y móvil apaisado, completa desde lg.
               Con `contents` la cabecera y el menú se colocan arriba y abajo del contenido. */}
-          <aside className="contents sm:flex sm:w-22 sm:shrink-0 sm:flex-col sm:gap-4 sm:p-2 sm:py-4 sm:max-lg:bajo:gap-1 sm:max-lg:bajo:py-1 lg:w-60 lg:gap-8 lg:p-5">
-            <div className="flex items-center justify-between py-1 pr-2 pl-3 sm:p-0 sm:max-lg:justify-center sm:max-lg:bajo:hidden">
-              <Link href="/router/dashboard" aria-label="FinanceHom" className="flex min-h-11 items-center px-2 font-titulo text-xl font-bold lg:text-2xl">
+          <aside className="contents sm:flex sm:w-22 sm:shrink-0 sm:flex-col sm:gap-4 sm:p-2 sm:py-4 sm:max-lg:corto:w-24 sm:max-lg:corto:gap-1 sm:max-lg:corto:p-1 lg:w-60 lg:gap-8 lg:p-5 lg:corto:gap-2 lg:corto:p-2">
+            <div className="flex items-center justify-between py-1 pr-2 pl-3 sm:p-0 sm:max-lg:justify-center sm:max-lg:corto:hidden lg:bajo:hidden">
+              <Link href="/router/dashboard" aria-label="FinanceHom" className="flex min-h-11 min-w-11 items-center justify-center px-2 font-titulo text-xl font-bold lg:text-2xl">
                 <span className="sm:max-lg:hidden">FinanceHom</span><span className="hidden sm:max-lg:block">FH</span>
               </Link>
               <div className="flex items-center gap-1 sm:hidden"><Asistente /><Usuario /></div>
             </div>
-            <nav aria-label="Secciones" className="no-scrollbar order-last grid shrink-0 grid-cols-7 border-t border-(--linea) bg-white p-1 sm:order-none sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:gap-1 sm:max-lg:bajo:gap-0 sm:overflow-y-auto sm:border-0 sm:bg-transparent sm:p-0">
+            <nav aria-label="Secciones" className="no-scrollbar order-last grid shrink-0 grid-cols-7 border-t border-(--linea) bg-white p-1 sm:order-none sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:gap-1 sm:max-lg:corto:grid sm:max-lg:corto:grid-cols-2 sm:max-lg:corto:content-start sm:max-lg:corto:gap-0 lg:corto:gap-0 sm:overflow-y-auto sm:border-0 sm:bg-transparent sm:p-0">
               {SECCIONES.map(({ ruta: r, nombre, icono: Icono }, i) => (
                 <Link key={r} href={r} ref={i === actual ? enlace : undefined} aria-current={i === actual ? "page" : undefined}
-                  className={`relative flex min-h-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors sm:min-h-14 sm:text-xs sm:max-lg:bajo:max-h-11 sm:max-lg:bajo:min-h-7 sm:max-lg:bajo:flex-1 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
+                  className={`relative flex min-h-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl text-[0.6875rem] font-medium transition-colors sm:min-h-14 sm:text-xs sm:max-lg:corto:min-h-11 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-base ${i === actual ? "text-white" : "hover:bg-(--lavado-2)"}`}>
                   {i === actual && <motion.span layoutId="seccion" className="absolute inset-0 rounded-xl bg-(--tinte)" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-                  <Icono size={18} className={`relative ${i === actual ? "text-(--sol)" : ""}`} /><span className="relative sm:max-lg:bajo:sr-only">{nombre}</span>
+                  <Icono size={18} className={`relative ${i === actual ? "text-(--sol)" : ""}`} /><span className="relative sm:max-lg:corto:sr-only">{nombre}</span>
                 </Link>
               ))}
             </nav>

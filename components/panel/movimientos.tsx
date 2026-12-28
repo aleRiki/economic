@@ -17,7 +17,7 @@ export function ListaMovimientos({ movimientos }: { movimientos: Movimiento[] })
               <p className="text-sm text-(--tinta-2)">{nombreCategoria(m.category)}, {m.card?.account.name ?? "sin cuenta"}</p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="font-semibold tabular-nums">{entra ? "+" : "−"}{dinero(Number(m.amount), m.card?.account.type)}</p>
+              <p className="font-semibold tabular-nums">{entra ? "+" : "−"}{dinero(Number(m.amount), m.card?.account.type ?? null)}</p>
               <p className="text-sm text-(--tinta-2)">{new Date(m.createAt).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</p>
             </div>
           </li>

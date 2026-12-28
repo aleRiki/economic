@@ -8,7 +8,7 @@ import { ListaMovimientos } from "@/components/panel/movimientos";
 import { claveDia, dinero, evolucionPatrimonio, gastoPresupuesto, patrimonio, progresoMeta, resumen } from "@/lib/finanzas";
 
 export default function Inicio() {
-  const { cuentas, movimientos, mapa, presupuestos, metas, monedaDe, cargando } = useDatos();
+  const { cuentas, movimientos, mapa, presupuestos, metas, monedaDe, monedaMeta, cargando } = useDatos();
   const hoy = new Date();
   const mes = claveDia(hoy).slice(0, 7);
   const p = patrimonio(cuentas, mapa);
@@ -56,11 +56,12 @@ export default function Inicio() {
             <ul className="space-y-5">
               {presupuestos.slice(0, 3).map((x) => {
                 const g = gastoPresupuesto(x, movimientos, hoy); const mon = monedaDe(x.card?.id);
+                if (mon === null) return <li key={"p" + x.id} className="text-sm"><p className="font-medium">{x.name}</p><p className="text-(--tinta-2)">No se puede leer su tarjeta.</p></li>;
                 return <li key={"p" + x.id}><p className="mb-1.5 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.gastado, mon)} de {dinero(x.presupuesto, mon)}</span></p>
                   <Medidor nombre={`Gastado de ${x.name}`} porcentaje={g.porcentaje} color={g.queda < 0 ? "var(--gastos)" : "var(--tinte)"} /></li>;
               })}
               {metas.slice(0, 3).map((x) => {
-                const g = progresoMeta(x); const mon = x.account?.type ?? monedaDe(x.card?.id);
+                const g = progresoMeta(x); const mon = monedaMeta(x);
                 return <li key={"m" + x.id}><p className="mb-1.5 flex flex-wrap justify-between gap-x-2 text-sm"><span className="font-medium">{x.name}</span><span className="tabular-nums">{dinero(g.logrado, mon)} de {dinero(g.objetivo, mon)}</span></p>
                   <Medidor nombre={`Progreso de ${x.name}`} porcentaje={g.porcentaje} color="var(--ingresos)" /></li>;
               })}
