@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const texto = Hanken_Grotesk({
+  variable: "--fuente-texto",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const titulo = Bricolage_Grotesque({
+  variable: "--fuente-titulo",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Mis Finanzas",
-  description: "Gestión Finaciera",
+  title: "FinanceHom",
+  description: "Las cuentas de tu hogar, en un solo sitio",
 };
 
 export default function RootLayout({
@@ -23,9 +23,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="es">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${texto.variable} ${titulo.variable} font-sans antialiased`}
       >
         {children}
       </body>
