@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { Movimiento, TipoMovimiento } from "./finanzas";
+import type { Marca } from "./tarjeta";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api/v1";
 
@@ -9,13 +10,13 @@ export interface Cuenta {
   id: number; name: string; type: string; balance: string; typeAccount: "personal" | "familiar";
   bank?: Banco | null; users?: Usuario[]; createAt: string;
 }
-export interface Tarjeta { id: number; number: string; balance: string; account: { id: number; name: string; type: string; typeAccount: string } }
+export interface Tarjeta { id: number; number: string; marca?: Marca | null; balance: string; account: { id: number; name: string; type: string; typeAccount: string } }
 export interface Tasa { id: number; currency: string; rateToUSD: string; updatedAt: string }
 export interface Meta {
   id: number; name: string; description: string | null; type: "gasto" | "ahorro"; amount: string; progreso: number;
-  completed: boolean; presupuesto: { id: number; name: string } | null; card: { id: number } | null; account: { id: number; type: string } | null;
+  completed: boolean; fecha?: string | null; movido?: string | null; creadorId?: number | null; presupuesto: { id: number; name: string } | null; card: { id: number } | null; account: { id: number; type: string } | null;
 }
-export interface Presupuesto { id: number; name: string; description: string; presupuesto: number; card: { id: number; number: string } | null }
+export interface Presupuesto { id: number; name: string; description: string; presupuesto: number; creadorId?: number | null; card: { id: number; number: string; marca?: Marca | null } | null }
 export interface Tarea {
   id: number; title: string; description: string; isCompleted: boolean; type: string; spentAmount: string;
   presupuesto: { id: number; name: string } | null;

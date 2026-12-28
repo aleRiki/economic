@@ -8,6 +8,7 @@ import { AvisosDatos, Banda, Confirmar, Esqueleto, estiloBoton, estiloEnlace, Pa
 import { colorTarjeta } from "@/components/panel/graficas";
 import { api, type Tarjeta } from "@/lib/api";
 import { aUSD, dinero, normalizarMoneda, patrimonio } from "@/lib/finanzas";
+import { describir } from "@/lib/tarjeta";
 
 export default function Cuentas() {
   const { cuentas, tarjetas, mapa, cargando, recargar } = useDatos();
@@ -25,16 +26,16 @@ export default function Cuentas() {
         {cargando ? <Esqueleto /> : tarjetas.length === 0 ? <Vacio titulo="No hay tarjetas">Añade una a cualquiera de tus cuentas para registrar movimientos.</Vacio> : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
             {tarjetas.map((t) => {
-              const moneda = normalizarMoneda(t.account.type); const usd = aUSD(t.balance, moneda, mapa);
+              const moneda = normalizarMoneda(t.account.type); const usd = aUSD(t.balance, moneda, mapa); const banco = cuentas.find((c) => c.id === t.account.id)?.bank?.name;
               return (
                 <li key={t.id} className="flex aspect-[1.6] flex-col justify-between rounded-2xl p-5 text-white" style={{ background: colorTarjeta(moneda) }}>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 font-medium">{t.account.name}</span>
-                    <button onClick={() => setBorrar(t)} aria-label={`Eliminar la tarjeta ${t.number.slice(-4)}`} className="-m-3 grid size-11 shrink-0 place-items-center rounded-lg hover:bg-white/20 focus-visible:outline-white"><Trash2 size={16} /></button>
+                    <div className="min-w-0"><p className="font-medium break-words">{t.account.name}</p>{banco && <p className="text-sm break-words">{banco}</p>}</div>
+                    <button onClick={() => setBorrar(t)} aria-label={`Eliminar la tarjeta: ${describir(t)}`} className="-m-3 grid size-11 shrink-0 place-items-center rounded-lg hover:bg-white/20 focus-visible:outline-white"><Trash2 size={16} /></button>
                   </div>
                   <div><p className="text-2xl font-semibold">{dinero(Number(t.balance), moneda)}</p>
                     {moneda !== "USD" && <p className="text-sm">{usd === null ? "Sin tasa de cambio" : `${dinero(usd)} al cambio`}</p>}</div>
-                  <div className="flex items-center justify-between text-sm"><span className="flex items-center gap-1.5">{t.account.typeAccount === "familiar" && <Users size={14} />}{t.account.typeAccount === "familiar" ? "Familiar" : "Personal"}</span><span className="tabular-nums">Termina en {t.number.slice(-4)}</span></div>
+                  <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-1.5">{t.account.typeAccount === "familiar" && <Users size={14} />}{t.account.typeAccount === "familiar" ? "Familiar" : "Personal"}</span><span className="text-right tabular-nums">{describir(t)}</span></div>
                 </li>
               );
             })}
@@ -50,7 +51,7 @@ export default function Cuentas() {
             </li>))}</ul>
         )}
       </Panel>
-      {borrar && <Confirmar titulo="¿Eliminar esta tarjeta?" detalle={`La tarjeta terminada en ${borrar.number.slice(-4)} de «${borrar.account.name}» dejará de aparecer. No podrás deshacerlo desde aquí.`} accion="Eliminar tarjeta"
+      {borrar && <Confirmar titulo="¿Eliminar esta tarjeta?" detalle={`${describir(borrar)}, de «${borrar.account.name}»: dejará de aparecer. No podrás deshacerlo desde aquí.`} accion="Eliminar tarjeta"
         onConfirmar={async () => { await api("DELETE", `/card/${borrar.id}`); await recargar(); }} onCerrar={() => setBorrar(null)} />}
     </>
   );
