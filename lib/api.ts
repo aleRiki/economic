@@ -74,6 +74,15 @@ export const leer = {
 export const leerEmpresas = () => api<Empresa[]>("GET", "/empresa");
 export const leerEmpresa = (id: number, mes?: string) => api<DatosEmpresa>("GET", `/empresa/${id}${mes ? `?mes=${mes}` : ""}`);
 
+/** Si el servidor ya puede comprobar la entrada. Sin esa ruta no hay nada que esperar. */
+export async function entradaLista(): Promise<boolean> {
+  try {
+    return (await axios.get<{ lista: boolean }>(`${BASE}/auth/lista`)).data.lista !== false;
+  } catch (e) {
+    return axios.isAxiosError(e) && !!e.response && e.response.status < 500;
+  }
+}
+
 /** Alguien con quien compartir, por su correo exacto: la API no enseña a los demás. */
 export const buscarPersona = (email: string) => api<Usuario>("POST", "/users/buscar", { email });
 
