@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { importe, moverMes, nombreMes, reparto, avisosEmpresa } from "./empresa.ts";
 
 const total = { ventas: 1000, tickets: 10, compras: 300, gastos: 200, ganancia: 500 };
@@ -36,8 +36,15 @@ test("avisa de cada cosa que falta en los totales", () => {
 });
 
 test("la web no conoce la dirección ni la clave del almacén", () => {
-  for (const f of ["./empresa.ts", "./api.ts", "../components/empresa/datos.tsx"])
-    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /ALMACEN|almacen\/v1/i, f);
+  let vistos = 0;
+  for (const carpeta of ["app", "components", "lib"])
+    for (const f of readdirSync(new URL(`../${carpeta}/`, import.meta.url), { recursive: true, encoding: "utf8" })) {
+      if (!/\.tsx?$/.test(f) || f.endsWith(".test.ts")) continue;
+      vistos++;
+      const texto = readFileSync(new URL(`../${carpeta}/${f.replaceAll("\\", "/")}`, import.meta.url), "utf8");
+      assert.doesNotMatch(texto, /STARBOARD_|ECONOMIC_KEY|almacen\/v1|identidad\/v1/, f);
+    }
+  assert.ok(vistos > 20);
 });
 
 test("Personal no depende de Empresa: su fallo no llega a los avisos del panel", () => {
