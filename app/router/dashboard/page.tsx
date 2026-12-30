@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { InvitacionNegocio } from "@/components/empresa/invitacion";
 import { useDatos } from "@/components/panel/datos";
 import { AvisosDatos, Banda, Esqueleto, estiloBoton, estiloEnlace, Medidor, Panel, Vacio } from "@/components/panel/ui";
 import { GraficaPatrimonio, RepartoMonedas } from "@/components/panel/graficas";
@@ -69,6 +70,7 @@ export default function Inicio() {
           )}
         </Panel>
       </div>
+      <InvitacionNegocio />
     </>
   );
 }
