@@ -1,6 +1,7 @@
 import axios from "axios";
 import { traducir } from "./errores.ts";
 import type { Movimiento, TipoMovimiento } from "./finanzas";
+import type { DatosEmpresa, Empresa } from "./empresa";
 import type { Marca } from "./tarjeta";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api/v1";
@@ -67,6 +68,10 @@ export const leer = {
   tareas: () => api<Tarea[]>("GET", "/taskt"),
   bancos: () => api<Banco[]>("GET", "/bank"),
 };
+
+/** Aparte de `leer`: si el almacén de negocios falla, lo personal sigue igual. */
+export const leerEmpresas = () => api<Empresa[]>("GET", "/empresa");
+export const leerEmpresa = (id: number, mes?: string) => api<DatosEmpresa>("GET", `/empresa/${id}${mes ? `?mes=${mes}` : ""}`);
 
 export const crearMovimiento = (d: { transactionType: TipoMovimiento; category: string; amount: number; description: string; cardId: number }) =>
   api("POST", "/transaction", d);

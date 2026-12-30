@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion, MotionConfig } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { LogOut } from "lucide-react";
+import { CambioPerfil } from "@/components/empresa/cambio-perfil";
 import { Asistente } from "./asistente";
 import { ProveedorDatos, useDatos } from "./datos";
 import { SECCIONES, seccionDe } from "./secciones";
@@ -54,6 +55,7 @@ export function Marco({ children }: { children: React.ReactNode }) {
               </Link>
               <div className="flex items-center gap-1 sm:hidden"><Asistente /><Usuario /></div>
             </div>
+            <CambioPerfil actual="personal" />
             <nav aria-label="Secciones" className="no-scrollbar order-last grid shrink-0 grid-cols-7 border-t border-(--linea) bg-white p-1 sm:order-none sm:flex sm:min-h-0 sm:flex-1 sm:flex-col sm:gap-1 sm:max-lg:corto:grid sm:max-lg:corto:grid-cols-2 sm:max-lg:corto:content-start sm:max-lg:corto:gap-0 lg:corto:gap-0 sm:overflow-y-auto sm:border-0 sm:bg-transparent sm:p-0">
               {SECCIONES.map(({ ruta: r, nombre, icono: Icono }, i) => (
                 <Link key={r} href={r} ref={i === actual ? enlace : undefined} aria-current={i === actual ? "page" : undefined}
