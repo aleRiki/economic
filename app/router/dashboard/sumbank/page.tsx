@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { Compartir } from "@/components/panel/compartir";
 import { useDatos } from "@/components/panel/datos";
 import { AvisosDatos, Banda, Boton, Campo, Confirmar, Esqueleto, Panel, Selector, useEnvio, Vacio } from "@/components/panel/ui";
-import { api, type Usuario } from "@/lib/api";
+import { api } from "@/lib/api";
 import { dinero } from "@/lib/finanzas";
 
 const NUEVA = { nombre: "", moneda: "USD", saldo: "", clase: "personal", banco: "" };
@@ -16,13 +17,8 @@ export default function Bancos() {
   const [b, setB] = useState({ nombre: "", direccion: "" });
   const [c, setC] = useState(NUEVA);
   const [con, setCon] = useState<number[]>([]);
-  const [personas, setPersonas] = useState<Usuario[] | null>(null);
   const [borrar, setBorrar] = useState<{ ruta: string; titulo: string; detalle: string; accion: string } | null>(null);
   const familiar = c.clase === "familiar";
-
-  useEffect(() => {
-    if (familiar && !personas) api<Usuario[]>("GET", "/users").then(setPersonas).catch(() => setPersonas([]));
-  }, [familiar, personas]);
 
   return (
     <>
@@ -60,11 +56,7 @@ export default function Bancos() {
               <Campo etiqueta="Saldo inicial" type="number" min="0" step="0.01" required value={c.saldo} onChange={(e) => setC({ ...c, saldo: e.target.value })} />
             </div>
             <Selector etiqueta="Quién la usa" value={c.clase} onChange={(e) => setC({ ...c, clase: e.target.value })} opciones={[["personal", "Solo yo"], ["familiar", "Mi familia"]]} />
-            {familiar && (personas === null ? <Esqueleto alto="h-16" /> : (
-              <fieldset><legend className="text-sm font-medium">Compartir con</legend>
-                <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{personas.filter((u) => u.id !== perfil?.id).map((u) => (
-                  <label key={u.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-(--tinte)" checked={con.includes(u.id)} onChange={() => setCon(con.includes(u.id) ? con.filter((i) => i !== u.id) : [...con, u.id])} />{u.name}</label>))}
-                </div></fieldset>))}
+            {familiar && <Compartir yo={perfil} elegidas={con} onCambio={setCon} />}
             {cuenta.mensaje}<Boton ocupado={cuenta.ocupado}>Crear cuenta</Boton>
           </form>
         </Panel>

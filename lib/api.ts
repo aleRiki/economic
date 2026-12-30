@@ -74,6 +74,9 @@ export const leer = {
 export const leerEmpresas = () => api<Empresa[]>("GET", "/empresa");
 export const leerEmpresa = (id: number, mes?: string) => api<DatosEmpresa>("GET", `/empresa/${id}${mes ? `?mes=${mes}` : ""}`);
 
+/** Alguien con quien compartir, por su correo exacto: la API no enseña a los demás. */
+export const buscarPersona = (email: string) => api<Usuario>("POST", "/users/buscar", { email });
+
 /** Si puede unir su cuenta con la de StarboardSilver, y si ya lo hizo. */
 export const leerUnion = () => api<{ disponible: boolean; unida: boolean }>("GET", "/auth/union");
 /** Unir cierra las demás sesiones: aquí se sigue dentro con la nueva. */
