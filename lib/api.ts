@@ -1,7 +1,9 @@
 import axios from "axios";
 import { traducir } from "./errores.ts";
 import type { Movimiento, TipoMovimiento } from "./finanzas";
+import type { DatosEmpresa, Empresa } from "./empresa";
 import type { Marca } from "./tarjeta";
+import type { DatosUnion } from "./union";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001/api/v1";
 
@@ -67,6 +69,21 @@ export const leer = {
   tareas: () => api<Tarea[]>("GET", "/taskt"),
   bancos: () => api<Banco[]>("GET", "/bank"),
 };
+
+/** Aparte de `leer`: si el almacén de negocios falla, lo personal sigue igual. */
+export const leerEmpresas = () => api<Empresa[]>("GET", "/empresa");
+export const leerEmpresa = (id: number, mes?: string) => api<DatosEmpresa>("GET", `/empresa/${id}${mes ? `?mes=${mes}` : ""}`);
+
+/** Alguien con quien compartir, por su correo exacto: la API no enseña a los demás. */
+export const buscarPersona = (email: string) => api<Usuario>("POST", "/users/buscar", { email });
+
+/** Si puede unir su cuenta con la de StarboardSilver, y si ya lo hizo. */
+export const leerUnion = () => api<{ disponible: boolean; unida: boolean }>("GET", "/auth/union");
+/** Unir cierra las demás sesiones: aquí se sigue dentro con la nueva. */
+export async function unirCuenta(datos: DatosUnion) {
+  const { token } = await api<{ token: string }>("POST", "/auth/union", datos);
+  localStorage.setItem("authToken", token);
+}
 
 export const crearMovimiento = (d: { transactionType: TipoMovimiento; category: string; amount: number; description: string; cardId: number }) =>
   api("POST", "/transaction", d);
